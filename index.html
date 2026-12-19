@@ -53,6 +53,7 @@
 .cmp-bar.base .meter i{background:#92a9b8}
 .cmp-counter{color:var(--dim);font-size:12px;margin:0 7px}
 .cmp-bar.ours b{color:var(--accent)}
+#compare .cmp-bar[class*=band] .meter i{background:var(--tone)}
 .cmp-select{padding:7px 9px;max-width:100%;border-radius:8px;border:1px solid #dae4ea;font:inherit;font-size:13px;background:white;color:var(--ink)}
 .cmp-select:focus-visible{outline:2px solid var(--accent)}
 .cmp-ref .ct td,.cmp-ref .ct th{padding:9px 12px}
@@ -77,6 +78,91 @@
 @media(max-width:1030px){.cmp-grid{grid-template-columns:minmax(0,1fr)}.cmp-grid .ct th,.cmp-grid .ct td{padding:10px 8px}}
 @media(max-width:690px){#compare,.cmp-grid{gap:12px}.cmp-ref .ct td,.cmp-ref .ct th,.ct td,.ct th{padding:9px 7px;font-size:12px}.cmp-ref .ct td:nth-child(2),.cmp-ref .ct th:nth-child(2){display:none}.cmp-ref .ct tbody th{white-space:normal;min-width:105px;line-height:1.35}.cmp-ref .ct thead th{font-size:11px}.cmp-head{gap:8px}.cmp-big strong{font-size:30px}.bench-nav .filters{max-width:100%;width:100%;gap:0}.bench-nav .filters button{flex:1;font-size:12px;padding:7px 3px;white-space:nowrap}.compare-actions{gap:10px}.cmp-counter{margin:0 4px}.cmp-bar .row{gap:4px}.cmp-bar .row>span:last-child{white-space:nowrap}.cmp-cta{font-size:12px}.row.heading{flex-wrap:wrap}.cmp-ref .ct th:first-child{padding-left:5px}.cmp-scroll{padding-bottom:3px}.cmp-grid .ct th,.cmp-grid .ct td{padding:9px 6px}.cmp-grid .ct tbody th{white-space:normal;min-width:82px}.cmp-grid .ct thead th{font-size:11px}}
 @media(max-width:380px){.tabs{gap:14px}.bench-nav .filters button{font-size:11px}.cmp-big strong{font-size:27px}.cmp-ref .ct td,.cmp-ref .ct th{padding:8px 4px}}
+/* Project evaluations by dataset, checkpoint and inference configuration */
+#compare{grid-template-columns:minmax(0,1fr)}
+#compare .panel,.cmp-grid>*{min-width:0}
+#compare .filters{max-width:100%}
+#compare .bench-nav .filters button{padding:6px 14px}
+.metric-label{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:12px;font-weight:500}
+.weight-panel .cmp-head{margin-bottom:18px}
+.band1{--tone:#087d69;--tint:#e2f5ef}
+.band2{--tone:#465cba;--tint:#ebefff}
+.band3{--tone:#88429a;--tint:#f5eafa}
+.weight-name{display:inline-flex;align-items:center;gap:10px;line-height:1.4;white-space:nowrap;color:var(--ink)}
+.weight-name span{font-size:11px;font-weight:650;color:var(--tone);background:var(--tint);padding:3px 7px;border-radius:5px}
+.weight-name b{font-size:13px;font-weight:600}
+.matrix{table-layout:fixed;min-width:780px}
+.matrix th:first-child{width:255px}
+.matrix thead th:not(:first-child){color:var(--ink);font-weight:650;font-size:14px}
+.matrix thead small{display:block;margin-top:2px}
+.matrix thead button:hover,.matrix .cell:hover{color:var(--accent)}
+.matrix th button span{color:var(--accent);font-size:13px}
+#compare .matrix td,#compare .matrix th{padding:11px 17px}
+#compare .matrix th:first-child{padding-left:2px}
+.matrix .cell{width:100%;padding:0;display:block;text-align:right}
+.matrix .cell:hover b{text-decoration:underline;text-underline-offset:3px}
+.mini-bar b{font-size:15px;font-weight:660}
+.empty-score{color:#91a3af}
+.mini-bar .meter,.recheck .meter{height:6px;margin-top:7px}
+#compare .mini-bar .meter i,#compare .rank-row .meter i{background:var(--tone)}
+.rank-rows{padding:8px 0 20px;display:grid;gap:16px;list-style:none;margin:0}
+.rank-row{display:grid;align-items:center;grid-template-columns:248px minmax(0,1fr) 70px;gap:14px}
+.rank-row .meter{height:11px;margin:0;background:#eef3f6}
+.rank-row strong{font-size:15px;font-weight:650;color:var(--tone);text-align:right}
+.weight-panel .ct td.chosen{background:#edf6f5;color:#056657;font-weight:660}
+#compare .weight-panel .ct:not(.matrix){min-width:890px}
+#compare .pair-item{padding:12px 0;border-top:1px solid var(--line)}
+#compare .pair-item .row{flex-wrap:wrap}
+#compare .pair-item .cmp-big strong{font-size:26px}
+.hold-msg{display:flex;align-items:center;justify-content:space-between;padding:17px 22px;gap:18px;border:1px solid #eadbc1;background:#fffbf3;border-radius:14px;color:#845017}
+.hold-msg p{font-size:12.5px;margin:5px 0 0;line-height:1.6}
+.recheck{flex:0 0 205px;font-size:13px;text-align:right}
+.recheck .meter{background:#f4e7d1}.recheck .meter i{background:#b87424}
+.hold-msg.waiting{border-color:#ccdbed;background:#f4f9ff;color:#435e91}
+.waiting .meter{background:#e4ebf6}.waiting .meter i{background:var(--blue)}
+@media(max-width:780px){
+ .bench-nav>.cmp-cta{display:none}
+ #compare .bench-nav .filters{width:100%;display:flex;flex-wrap:nowrap}
+ #compare .bench-nav .filters button{flex:1;padding:7px 3px;white-space:nowrap;font-size:12px}
+ .rank-row{grid-template-columns:1fr auto;gap:6px}.rank-row .meter{grid-area:2/1/3/3;height:7px}
+ .rank-row strong{font-size:14px}
+ .weight-name{gap:6px}.weight-name b{font-size:12px}.weight-name span{font-size:10px}
+ .hold-msg{display:block;padding:14px}.recheck{text-align:left;margin-top:12px}
+ .weight-panel .cmp-head{gap:10px;margin-bottom:8px}
+ .matrix{min-width:540px}#compare .matrix th,#compare .matrix td{padding:10px 7px}
+ .matrix th:first-child{width:146px}
+ .matrix thead th:not(:first-child){font-size:12px}
+ .matrix .weight-name,.weight-panel .ct .weight-name{display:inline-flex;align-items:flex-start;flex-direction:column;gap:3px;white-space:normal}
+ .mini-bar b{font-size:13px}
+ .weight-panel .ct th:first-child{max-width:146px;box-shadow:1px 0 #e8edf2}
+ #compare .cmp-ref .ct tbody th{min-width:92px}
+}
+@media(max-width:390px){
+ #compare .bench-nav .filters button{font-size:11px;padding:7px 1px}
+ .rank-row .weight-name{white-space:normal}.rank-row .weight-name span{flex-shrink:0}
+}
+@media(max-width:780px){
+ #compare .matrix,#compare .matrix thead,#compare .matrix tbody{display:block;width:100%;min-width:0}
+ #compare .matrix tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:12px;align-items:end}
+ #compare .matrix th,#compare .matrix td{display:block;width:auto;max-width:none;padding:0;border:0;box-shadow:none;position:static;text-align:left}
+ #compare .matrix thead th:first-child{display:none}
+ #compare .matrix thead button{padding:0}
+ #compare .matrix thead th small{font-size:10px}
+ #compare .matrix thead tr{padding:10px 0}
+ #compare .matrix tbody tr{border-top:1px solid var(--line);padding:13px 0;row-gap:8px}
+ #compare .matrix tbody th{grid-column:1/-1}
+ #compare .matrix tbody td{align-self:stretch}
+ #compare .matrix .cell{text-align:left}
+ .matrix .weight-name{flex-direction:row;align-items:center}
+ .matrix .mini-bar .meter{height:5px;margin-top:4px}
+ .matrix .mini-bar b{font-size:13px}
+ .matrix .empty-score{font-size:13px}
+}
+@media(max-width:380px){
+ #compare .matrix tr{column-gap:8px}
+ #compare .matrix thead th button span{display:none}
+ .matrix .mini-bar b{font-size:12px}
+}
 </style>
 </head><body>
 <header><div class="wrap"><div class="row barhead">
@@ -84,7 +170,7 @@
 <nav class="tabs" role="tablist" aria-label="监控页面"><button role="tab" id="liveTab" aria-selected="true" data-tab="live">实时总览</button><button role="tab" id="compareTab" data-tab="compare" aria-selected="false">评测对比</button><button role="tab" id="historyTab" aria-selected="false" data-tab="history">历史记录</button></nav></div>
 <div class="left"><div class="tag warn" id="status" aria-live="polite">连接中</div><button class="refresh" id="refresh" aria-label="刷新数据"><svg width="15" height="15" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8a7.2 7.2 0 1 0-.7 5M17 3v5h-5"/></svg><span>刷新</span></button></div>
 </div></div></header>
-<div class="wrap"><main><div class="row intro"><div><h1 id="title">实时总览</h1><p class="meta" id="comparisonDate" hidden>阶段一 · Qwen3.5-4B · 2026-12-18 核验</p><p class="meta" id="updated">正在读取最新汇总…</p></div><div class="introR" id="refreshNote">运行时约每 2 分钟采样发布 · 页面自动刷新</div></div>
+<div class="wrap"><main><div class="row intro"><div><h1 id="title">实时总览</h1><p class="meta" id="comparisonDate" hidden>Qwen3.5-4B · 各阶段模型</p><p class="meta" id="updated">正在读取最新汇总…</p></div><div class="introR" id="refreshNote">运行时约每 2 分钟采样发布 · 页面自动刷新</div></div>
 <div id="alert" role="status" hidden></div>
 <div id="live"><div id="panels" class="layout"><div class="panel empty">正在连接监控数据…</div></div>
 <section class="panel lower" id="recent" hidden></section></div>
@@ -151,6 +237,7 @@ const legend=t=>'<span class="job-title"><span class="type '+(Object.hasOwn(type
 const tail=a=>a?.length?a[a.length-1][1]:null
 function criteria(t){
  const a=t.score||{}
+ if(t.retry)return [['原记录保留',fmt(t.retained)],['补评已核验',fmt(t.done)],['补评剩余',fmt(t.total-t.done)]]
  if(t.kind==='train')return [['训练 Loss',fmt(tail(t.train)??t.train_loss,4)],['验证 Loss',fmt(tail(t.valid),4)],['Epoch',fmt(t.epoch,2)]]
  if(['eval','rollout'].includes(t.kind)){
   if(a.n&&a.fake&&a.real)return [['逐条准确率',pct(a.ok,a.n)],['真片召回',pct(a.real_ok,a.real)],['假片召回',pct(a.fake_ok,a.fake)]]
@@ -206,10 +293,46 @@ const scope=(s)=>'<div class="cmp-scope">'+s+'</div>'
 const pairText=(a,against)=>'<span>仅 FWF 196 判对 <strong>'+fmt(a[0])+'</strong> 条</span><span>仅'+against+'判对 <strong>'+fmt(a[1])+'</strong> 条</span>'
 const cmpTable=(caption,headers,body)=>'<div class="cmp-scroll" role="region" tabindex="0" aria-label="'+esc(caption)+'"><table class="ct" aria-label="'+esc(caption)+'"><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
 const cmpHead=(name,note,extra='')=>'<div class="cmp-head"><div><h2>'+esc(name)+'</h2><p class="meta">'+esc(note)+'</p></div>'+extra+'</div>'
-let bench='gbpp',refGroup='all',cmpMetric=0
+let bench='all',refGroup='all',cmpMetric=0
+const axes=['逐视频准确率','假片召回','假片 F1','平衡准确率','真片召回','判词覆盖率']
+const stageNames={1:'阶段一',2:'阶段二',3:'阶段三',4:'阶段四'}
+const getKey=t=>Object.keys(datasets).find(k=>String(t.title||'').split(' · ').some(x=>x===datasets[k]||x.startsWith(datasets[k]+' ')))
+const knownKey=k=>Object.hasOwn(datasets,k)
+const mdlId=r=>r.stage+'-'+r.tag
+const weightLabel=r=>r.tag==='base'?'Qwen3.5-4B 基座':r.tag.startsWith('ckpt')?'Checkpoint '+r.tag.slice(4):r.tag.startsWith('base')?'起点 · Checkpoint '+r.tag.slice(4):'Epoch '+r.tag.slice(5)+(r.stage===2&&['epoch1','epoch2'].includes(r.tag)?' · Step '+90*Number(r.tag.slice(5)):'')
+const stageLabel=r=>stageNames[r.stage]||'阶段 '+r.stage
+const seriesName=r=>stageLabel(r)+' · '+weightLabel(r)
+const weightHTML=r=>'<span class="weight-name band'+Math.min(3,r.stage)+'"><span>'+stageLabel(r)+'</span><b>'+weightLabel(r)+'</b></span>'
+const cn=n=>Number.isSafeInteger(n)&&n>=0
+function validModel(r){
+ return r&&knownKey(r.key)&&cn(r.stage)&&r.stage>0&&r.stage<100&&typeof r.tag==='string'&&/^(?:base|(?:base|ckpt|epoch)[1-9]\d{0,6})$/.test(r.tag)
+}
+function validCounts(c,ref){
+ if(!c||!['real','fake','real_ok','fake_ok','miss','fp'].every(k=>cn(c[k])))return false
+ const realMiss=c.real-c.real_ok-c.fp
+ return c.real===ref.real&&c.fake===ref.fake&&realMiss>=0&&c.miss>=realMiss&&c.miss-realMiss<=c.fake-c.fake_ok
+}
+function validRun(r){
+ if(!validModel(r)||!validCounts(r.full,benchSnapshot[r.key].full.base))return false
+ return r.key!=='mintvid'||Object.keys(groupNames).every(k=>validCounts(r.groups?.[k],benchSnapshot.mintvid.groups[k].base))
+}
+const metricValue=(c,i)=>[...indicators(c),50*(c.real_ok/c.real+c.fake_ok/c.fake),100*c.real_ok/c.real,100*(sizes(c)-c.miss)/sizes(c)][i]
+const modelOrder=r=>r.tag.startsWith('base')?0:r.tag.startsWith('ckpt')?1:2
+const compareWeight=(a,b)=>a.stage-b.stage||modelOrder(a)-modelOrder(b)||a.tag.localeCompare(b.tag,'en',{numeric:true})
+const defaultScores=Object.entries(benchSnapshot).flatMap(([key,d])=>Object.entries(d.full).map(([tag,full])=>({key,stage:1,tag,full,groups:d.groups&&Object.fromEntries(Object.entries(d.groups).map(([k,v])=>[k,v[tag]]))})))
+defaultScores.push({key:'val300',stage:2,tag:'base196',full:{real:130,fake:129,real_ok:86,fake_ok:95,fp:31,miss:21}})
+function scores(key='all'){
+ const rows=new Map(),all=Array.isArray(last?.evaluations)?last.evaluations:[]
+ for(const r of [...defaultScores,...all]){
+  if(validRun(r)&&(key==='all'||key===r.key))rows.set(r.key+mdlId(r),r)
+ }
+ for(const r of (Array.isArray(last?.pendingEvaluations)?last.pendingEvaluations:[])){
+  if(validModel(r))rows.delete(r.key+mdlId(r))
+ }
+ return [...rows.values()].sort(compareWeight)
+}
 function comparisonLink(t){
- if(t.kind!=='eval')return ''
- const k=Object.keys(datasets).find(k=>t.title.startsWith(datasets[k]+' · '))
+ const k=t.kind==='eval'&&getKey(t)
  return k?'<button data-bench="'+k+'" class="cmp-cta">查看 '+datasets[k]+' 模型对比 →</button>':''
 }
 function groupMetric(data,model,group,i){
@@ -217,19 +340,69 @@ function groupMetric(data,model,group,i){
  if(group==='all')return avg6(Object.values(data.groups).map(g=>indicators(g[model])[i]))
  return indicators(data.groups[group][model])[i]
 }
+function official(r,group,i){
+ if(!r.groups)return metricValue(r.full,i)
+ if(group!=='all')return metricValue(r.groups[group],i)
+ return avg6(Object.values(r.groups).map(c=>metricValue(c,i)))
+}
+let weightMetric=0,chosenMetric=false
+const activeMetric=key=>!chosenMetric&&key==='val300'?3:weightMetric
+const percentBar=(v,r)=>'<div class="mini-bar band'+Math.min(3,r.stage)+'"><b>'+pc(v)+'</b>'+bar(v,100)+'</div>'
+const formatAxis=i=>'<label class="metric-label">对比指标<select id="weightMetric" class="cmp-select">'+axes.map((name,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+name+'</option>').join('')+'</select></label>'
+function waitingHTML(key){
+ const alerts=[]
+ for(const p of (Array.isArray(last?.pendingEvaluations)?last.pendingEvaluations:[])){
+  if(!validModel(p)||(key!=='all'&&p.key!==key))continue
+  const retry=p.state==='recheck'&&[p.retained,p.total,p.done].every(cn)&&p.done<=p.total&&p.total+p.retained===sizes(benchSnapshot[p.key].full.base)
+  alerts.push('<section class="hold-msg"><div><b>'+datasets[p.key]+'　'+seriesName(p)+'</b><p>'+(retry?'原评测中部分工具调用未完成，保留 '+fmt(p.retained)+' 条。补评结果通过完整校验后纳入对比。':'正在核验清单和判词，暂不参与成绩对比。')+'</p></div>'+(retry?'<div class="recheck"><strong>补评已核验 '+fmt(p.done)+' / '+fmt(p.total)+'</strong>'+bar(p.done,p.total)+'</div>':'')+'</section>')
+ }
+ for(const t of last?.tasks||[]){
+  const k=getKey(t)
+  if(t.kind!=='eval'||t.retry||!k||(key!=='all'&&key!==k)||!cn(t.done)||!cn(t.total))continue
+  alerts.push('<section class="hold-msg waiting"><div><b>'+esc(t.title)+'</b><p>当前评测完成后自动加入对比。</p></div><div class="recheck"><strong>已评测 '+fmt(t.done)+' / '+fmt(t.total)+'</strong>'+bar(t.done,t.total)+'</div></section>')
+ }
+ return alerts.join('')
+}
+function methods(){
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片召回、假片召回分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段一和阶段二都关闭 thinking，工具调用上限分别为 6 次和 7 次。阶段二起点复用阶段一 Checkpoint 196，提示和工具集有变化，评估训练收益应选同阶段起点。Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
+}
+function overview(){
+ const s=scores(),keys=Object.keys(datasets),i=activeMetric('all')
+ const models=[...new Map(s.map(r=>[mdlId(r),r])).values()]
+ const hdr=keys.map(k=>'<th scope="col"><button data-bench="'+k+'">'+datasets[k]+' <span aria-hidden="true">↗</span></button><small>'+fmt(sizes(benchSnapshot[k].full.base))+' 条</small></th>').join('')
+ const rows=models.map(m=>'<tr><th scope="row">'+weightHTML(m)+'</th>'+keys.map(k=>{
+  const row=s.find(r=>mdlId(r)===mdlId(m)&&r.key===k)
+  return '<td>'+(row?'<button class="cell" data-bench="'+k+'" aria-label="'+seriesName(row)+' '+datasets[k]+' '+axes[i]+' '+pc(metricValue(row.full,i))+'">'+percentBar(metricValue(row.full,i),row)+'</button>':'<span class="empty-score" aria-label="暂无完整结果">—</span>')+'</td>'
+ }).join('')+'</tr>').join('')
+ return '<section class="panel weight-panel">'+cmpHead('各评测集 · '+axes[i],s.length+' 份完整结果　·　按权重和评测阶段分行显示',formatAxis(i))+
+ '<div class="cmp-scroll overview-grid" role="region" tabindex="0" aria-label="各权重跨评测集成绩"><table class="ct matrix"><thead><tr><th scope="col">评测阶段及权重</th>'+hdr+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+ '<p class="explain">横条范围为 0–100%。点击分数查看该评测集的全部指标。横线表示暂无完整结果。MintVid 此处按独立视频计分。</p>'+methods()+'</section>'
+}
 function localScores(key,d){
- const ours=d.full.ckpt196, m=groupMetric(d,'ckpt196','all',0),b=groupMetric(d,'base','all',0)
- const title=d.groups?'MintVid General · 六组等权准确率':datasets[key]+' · 逐视频准确率'
- const detail=d.groups?'每条视频只推理一次。按所属生成器复用真片，共 3,189 次计分，六组等权。下表按独立视频统计。':key==='val300'?'Val 300 是任务名，实际清单共 259 条。仅用于模型选择。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':'视频组按项目去重清单计分。无判词计错。'
- const body=Object.entries(d.full).map(([tag,c])=>'<tr class="'+(tag==='ckpt196'?'ours':'')+'"><th scope="row">'+versions[tag]+'</th><td>'+pc(indicators(c)[0])+'</td><td>'+pct(c.real_ok,c.real,2)+'</td><td>'+pct(c.fake_ok,c.fake,2)+'</td><td>'+pc(indicators(c)[2])+'</td><td>'+fmt(c.miss)+'</td></tr>').join('')
- return '<section class="panel"><div class="cmp-eyebrow">同清单实测 · '+sample(ours)+'</div><h2>'+title+'</h2><div class="cmp-big"><strong>'+pc(m)+'</strong>'+change(m-b)+'</div><div class="cmp-note">阶段一 FWF · Checkpoint 196　对比基座 '+pc(b)+'</div><p class="explain">'+detail+'</p>'+
- cmpTable('逐视频检测指标',['模型','准确率','真片召回','假片召回','假片 F1','无判词'],body)+scope(pairText(d.paired,'基座'))+
- '<details class="cmp-extra" data-job="metric-help"><summary>指标说明与评测条件</summary><p>基座和阶段一模型使用相同视频及评测入口，关闭思考，最多调用 6 次工具。无判词按错误处理。真片召回为判真的真片占比，假片召回为判假的假片占比。假片为正类，F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。无判词不计作预测为假。配对统计均按独立视频计算。</p></details></section>'
+ const rows=scores(key),i=activeMetric(key),c=d.full.base
+ const named=key==='mintvid'?'MintVid General':datasets[key]
+ const selected=rows.map(r=>'<li class="rank-row band'+Math.min(3,r.stage)+'">'+weightHTML(r)+bar(metricValue(r.full,i),100)+'<strong>'+pc(metricValue(r.full,i))+'</strong></li>').join('')
+ const table=rows.map(r=>'<tr><th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>').join('')
+ const explain=key==='val300'?'按固定的 259 条验证视频计分。阶段二起点与阶段一 Checkpoint 196 使用相同权重、不同工具及提示。请在同一阶段内比较增益。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':key==='mintvid'?'上表按 1,897 条独立视频计分。下方另列六组等权成绩。':'使用项目去重清单，所有模型按相同视频逐条计分。'
+ return '<section class="panel weight-panel">'+cmpHead(named+' · '+axes[i],sample(c)+'　·　'+rows.length+' 份完整结果',formatAxis(i))+
+ '<ul class="rank-rows">'+selected+'</ul>'+cmpTable('各模型逐视频指标',['权重','判对 / 总数','准确率','平衡准确率','真片召回','假片召回','假片 F1','判词覆盖率','无判词'],table)+
+ '<p class="explain">'+explain+'</p>'+methods()+'</section>'
+}
+function baselinePanel(key,d){
+ const vals=scores(key)
+ const rows=vals.filter(r=>!r.tag.startsWith('base')).map(r=>{
+  const ref=vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
+  if(!ref)return ''
+  const idx=key==='val300'?3:0,v=official(r,'all',idx),b=official(ref,'all',idx)
+  return '<div class="pair-item"><div class="row">'+weightHTML(r)+change(v-b)+'</div><div class="cmp-big"><strong>'+pc(v)+'</strong></div><div class="cmp-note">对比 '+weightLabel(ref)+'　'+pc(b)+'</div></div>'
+ }).join('')
+ const title=d.groups?'MintVid General · 六组等权准确率':key==='val300'?'同阶段对照 · 平衡准确率':'同阶段对照 · 逐视频准确率'
+ return '<section class="panel">'+cmpHead(title,d.groups?'按生成器复用真片，3,189 次计分，各组权重相同。':'与同阶段的基座或起始权重比较。')+rows+(d.paired?scope(pairText(d.paired,'基座')):'')+'</section>'
 }
 function sharedScores(d,i){
  if(!d.shared){
-  const set=Object.entries(d.full)
-  return '<section class="panel">'+cmpHead('判词覆盖率','有明确判词的视频占比')+scoreBars(set,c=>100*(sizes(c)-c.miss)/sizes(c),c=>fmt(sizes(c)-c.miss)+' / '+fmt(sizes(c)))+'<p class="explain">仅比较已有的项目评测。当前没有可核验的外部模型同清单结果。</p></section>'
+  const list=scores(d===benchSnapshot.val300?'val300':'dev200')
+  return '<section class="panel">'+cmpHead('判词覆盖率','有明确判词的视频占比')+'<div class="cmp-bars">'+list.map(r=>'<div class="cmp-bar band'+Math.min(r.stage,3)+'"><div class="row">'+weightHTML(r)+'<b>'+pc(metricValue(r.full,5))+'</b></div>'+bar(sizes(r.full)-r.full.miss,sizes(r.full))+'</div>').join('')+'</div></section>'
  }
  const c=d.shared.ckpt196,w=d.shared.wevis
  const diff=indicators(c)[i]-indicators(w)[i]
@@ -245,41 +418,44 @@ function scoreBars(set,get,sub){
 }
 function byGenerator(d,i){
  if(!d.groups)return ''
- const rows=Object.entries(d.groups).map(([key,v])=>{
-  const x=indicators(v.ckpt196)[i],base=indicators(v.base)[i]
-  return '<tr><th scope="row">'+groupNames[key]+'</th><td>'+v.ckpt196.real+' / '+v.ckpt196.fake+'</td><td>'+pc(base)+'</td><td class="ours">'+pc(x)+'</td><td>'+change(x-base)+'</td><td><button class="cmp-cta" data-generator="'+key+'">看论文对照 ↘</button></td></tr>'
- }).join('')
- return '<section class="panel">'+cmpHead('MintVid · 生成器分项','按六份评测清单分别计分 · '+metrics[i])+cmpTable('生成器分项',['生成器','真 / 假','基座','FWF · 196','相对基座',''],rows)+'</section>'
+ const weights=scores('mintvid').filter(r=>r.groups)
+ const row=(key,label,g)=>'<tr><th scope="row">'+label+'</th><td>'+(g?g.base.real+' / '+g.base.fake:'六组等权')+'</td>'+weights.map(r=>'<td>'+pc(official(r,key,i))+'</td>').join('')+'<td><button class="cmp-cta" data-generator="'+key+'">看论文对照 ↘</button></td></tr>'
+ const rows=Object.entries(d.groups).map(([key,v])=>row(key,groupNames[key],v)).join('')+row('all','平均',null)
+ return '<section class="panel">'+cmpHead('MintVid · 生成器分项','六份评测清单分别计分 · '+metrics[i])+cmpTable('生成器分项',['生成器','真 / 假',...weights.map(seriesName),''],rows)+'</section>'
 }
+
 function paperScores(d,i,group){
  if(!d.shared)return ''
  const choose=d.groups?'<select id="refGroup" class="cmp-select" aria-label="论文对照分组">'+Object.entries({all:'六组等权平均',...groupNames}).map(([k,v])=>'<option value="'+k+'"'+(k===group?' selected':'')+'>'+v+'</option>').join('')+'</select>':''
  const source=d.groups?(group==='all'?'MintVid · 六组等权平均':groupNames[group]):'GB++ 视频组'
  const pick=arr=>!d.groups?arr[0]:group==='all'?avg6(arr.slice(1)):arr[Object.keys(groupNames).indexOf(group)+1]
  const row=(name,v,ours)=>'<tr'+(ours?' class="ours"':'')+'><th scope="row">'+esc(name)+'</th><td>'+bar(v[i],100)+'</td>'+v.map((x,k)=>'<td'+(i===k?' class="chosen"':'')+'>'+pc(x,ours?2:1)+'</td>').join('')+'</tr>'
- const body=row('FWF · 196（项目）',metrics.map((_,j)=>groupMetric(d,'ckpt196',group,j)),true)+Object.entries(paperMetrics).map(([name,values])=>row(name,values.map(pick),false)).join('')
+ const body=scores(d.groups?'mintvid':'gbpp').map(r=>row(seriesName(r)+'（项目）',metrics.map((_,j)=>official(r,group,j)),true)).join('')+Object.entries(paperMetrics).map(([name,values])=>row(name,values.map(pick),false)).join('')
  return '<section class="panel cmp-ref" id="paper-panel">'+cmpHead('论文参考 · '+source,'横条表示'+metrics[i]+'，范围 0–100% · 绿色为项目实测，蓝色为论文值',choose)+
  '<div class="cmp-note">'+(d.groups?'项目使用 1,897 条去重视频，论文采用原版清单。六组均值按各组同一指标等权计算。':'项目使用去重后的 1,971 条视频。')+' 测试清单与输入条件有差异，以下数值仅作参考。</div>'+
  cmpTable('论文参考',['模型',metrics[i]+' · 0–100%',...metrics],body)+
  '<p class="explain">外部模型取自 <a href="https://arxiv.org/html/2611.21373v1" target="_blank" rel="noopener noreferrer">WeVisForensics 论文表 12</a>，模型名称沿用论文。'+(d.groups?'论文均值由各组已公布的单独分数计算，可能有舍入差异。':'')+'论文中的 Qwen3.5-4B 与本项目基座的推理配置分开记录。</p></section>'
 }
 function compareHTML(key,i,group){
+ const all=key==='all'
  const d=benchSnapshot[key]
- const tabs=Object.keys(datasets).map(k=>'<button data-bench="'+k+'" aria-pressed="'+(k===key)+'">'+datasets[k]+'</button>').join('')
+ const tabs=Object.entries({all:'全部评测',...datasets}).map(([k,label])=>'<button data-bench="'+k+'" aria-pressed="'+(k===key)+'">'+label+'</button>').join('')
  const choices=metrics.map((s,j)=>'<option value="'+j+'"'+(i===j?' selected':'')+'>'+s+'</option>').join('')
- return '<div class="bench-nav"><div class="filters" aria-label="选择评测集">'+tabs+'</div>'+(d.shared?'<label class="cmp-note">对比图指标 <select id="cmpMetric" class="cmp-select">'+choices+'</select></label>':'<span class="meta">内部数据集 · 仅用于诊断</span>')+'</div>'+
- '<div class="cmp-grid">'+localScores(key,d)+sharedScores(d,i)+'</div>'+byGenerator(d,i)+paperScores(d,i,group)+
- '<div class="cmp-note">评测快照核验于 2026-12-18 · 只展示已核对清单的模型。<button data-tab="history" data-eval-list="true" class="cmp-cta">查看评测记录 →</button><a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">简版数据表 ↗</a></div>'
+ const nav='<div class="bench-nav"><div class="filters" aria-label="选择评测集">'+tabs+'</div><button data-tab="history" data-eval-list="true" class="cmp-cta">查看评测记录 →</button></div>'
+ const controls=d?.shared?'<div class="bench-nav"><h2>分项与参考对比</h2><label class="metric-label">参考图指标<select id="cmpMetric" class="cmp-select">'+choices+'</select></label></div>':''
+ const main=all?overview():localScores(key,d)+controls+'<div class="cmp-grid">'+baselinePanel(key,d)+sharedScores(d,i)+'</div>'+byGenerator(d,i)+paperScores(d,i,group)
+ return nav+(all?main+waitingHTML(key):waitingHTML(key)+main)+'<div class="cmp-note">数据来自项目评测记录，完成核验后自动更新。<a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">查看归档表 ↗</a></div>'
 }
 function drawCompare(){
- const root=$('compare')
- const focus=document.activeElement
- const focusId=focus?.id
- const open=root.querySelector('details[open]')!=null
+ const root=$('compare'),focusId=document.activeElement?.id,opened=root.querySelector('details[open]')!=null
+ const offsets=[...(root.querySelectorAll?.('.cmp-scroll')||[])].map(n=>n.scrollLeft)
  root.innerHTML=compareHTML(bench,cmpMetric,refGroup)
- if(open)root.querySelector('details').open=true
- if(['cmpMetric','refGroup'].includes(focusId))$(focusId)?.focus({preventScroll:true})
+ if(opened&&root.querySelector('details'))root.querySelector('details').open=true
+ root.querySelectorAll?.('.cmp-scroll').forEach((n,j)=>{n.scrollLeft=offsets[j]||0})
+ if(['cmpMetric','refGroup','weightMetric'].includes(focusId))$(focusId)?.focus({preventScroll:true})
+ $('comparisonDate').textContent=last?.evaluations?'Qwen3.5-4B　·　更新于 '+stamp(last.at):'Qwen3.5-4B　·　已核验快照'
 }
+
 function changeTab(v){
  const [route,key]=v.split('/')
  view=Object.hasOwn(tabNames,route)?route:'live'
@@ -287,9 +463,9 @@ function changeTab(v){
  $('compare').hidden=!comparison
  $('updated').hidden=comparison
  $('comparisonDate').hidden=!comparison
- $('refreshNote').textContent=comparison?'只读评测快照 · 小样本单独列示':'运行时约每 2 分钟采样发布 · 页面自动刷新'
+ $('refreshNote').textContent=comparison?'完整成绩自动更新 · 小样本单独列示':'运行时约每 2 分钟采样发布 · 页面自动刷新'
  if(comparison){
-  const next=Object.hasOwn(datasets,key)?key:'gbpp'
+  const next=!key||key==='all'?'all':knownKey(key)?key:'gbpp'
   if(next!==bench||!$('compare').firstElementChild){
    bench=next;refGroup='all'
    drawCompare()
@@ -316,6 +492,7 @@ function render(){
  $('recent').hidden=preview.length===0
  $('recent').innerHTML='<div class="row heading"><h2>近期记录</h2><span class="compare-actions"><button data-tab="compare" class="link">评测对比 →</button><button data-tab="history" class="link">查看全部 '+last.history.length+' 条 →</button></span></div>'+hist(preview,'r')
  list()
+ if(view==='compare')drawCompare()
  for(const d of document.querySelectorAll('details'))if(opened.has(d.dataset.job))d.open=true
 }
 function health(){
@@ -384,6 +561,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.kind){category=b.dataset.kind;list()}
 })
 $('compare').addEventListener('change',e=>{
+ if(e.target.id==='weightMetric'&&/^[0-5]$/.test(e.target.value)){weightMetric=Number(e.target.value);chosenMetric=true;drawCompare()}
  if(e.target.id==='cmpMetric'&&['0','1','2'].includes(e.target.value)){
   cmpMetric=Number(e.target.value);drawCompare()
  }

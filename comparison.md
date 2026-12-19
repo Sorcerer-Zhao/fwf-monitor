@@ -2,9 +2,9 @@
 
 [交互看板](https://sorcerer-zhao.github.io/fwf-monitor/#compare)　·　[实时简版](https://github.com/Sorcerer-Zhao/fwf-monitor/tree/live)
 
-2026-12-18 核验 · 阶段一 FWF 为 Qwen3.5-4B 微调后的 Checkpoint 196。生成集的教师判词不计入评测。
+2026-12-19 归档。最新的已核验权重和补评进度见[全部评测](https://sorcerer-zhao.github.io/fwf-monitor/#compare)。
 
-## 项目实测
+## 阶段一 · Checkpoint 196 与基座
 
 | 数据集 | 主指标 | 视频数 | FWF · 196 | 基座 | 提升（百分点） |
 |---|---|---:|---:|---:|---:|
@@ -26,21 +26,22 @@
 | MintVid | WeVisForensics | 38 / 49 | 77.55% | 100.00% | 63.33% | 77.55% | 0 |
 | MintVid | Qwen3.5-4B 基座 | 24 / 49 | 48.98% | 63.16% | 40.00% | 53.33% | 12 |
 
-## 项目逐视频成绩
+## 各阶段权重 · 逐视频指标
 
-阶段一与基座共用同一评测清单。无判词计错。假片为正类，F1 的分母使用全部假片数与预测为假的视频数之和。Dev 和 Val 只用于内部诊断。
+无判词计错。平衡准确率取真片召回和假片召回的平均值。不同阶段使用的提示与工具不同，阶段二起点复用阶段一 Checkpoint 196。Dev 200 和 Val 300 只用于内部诊断。
 
-| 数据集 | 模型 | 判对 / 视频数 | 准确率 | 真片召回 | 假片召回 | 假片 F1 | 无判词 |
-|---|---|---:|---:|---:|---:|---:|---:|
-| GB++ | FWF · 196 | 1554 / 1971 | 78.84% | 85.19% | 72.67% | 77.98% | 32 |
-| GB++ | Qwen3.5-4B 基座 | 861 / 1971 | 43.68% | 46.91% | 40.54% | 47.62% | 429 |
-| MintVid | FWF · 196 | 1006 / 1897 | 53.03% | 85.37% | 47.27% | 63.15% | 39 |
-| MintVid | Qwen3.5-4B 基座 | 706 / 1897 | 37.22% | 43.55% | 36.09% | 50.83% | 498 |
-| Dev 200 | FWF · 196 | 124 / 200 | 62.00% | 88.75% | 44.17% | 58.56% | 5 |
-| Dev 200 | Qwen3.5-4B 基座 | 78 / 200 | 39.00% | 42.50% | 36.67% | 46.07% | 51 |
-| Val 300 | FWF · 196 | 191 / 259 | 73.75% | 80.00% | 67.44% | 72.80% | 5 |
-| Val 300 | Qwen3.5-4B 基座 | 111 / 259 | 42.86% | 35.38% | 50.39% | 52.85% | 63 |
-| Val 300 | FWF · 100 | 171 / 259 | 66.02% | 61.54% | 70.54% | 68.16% | 6 |
+| 评测集 | 评测阶段及权重 | 判对 / 总数 | 准确率 | 平衡准确率 | 真片召回 | 假片召回 | 假片 F1 | 判词覆盖率 | 无判词 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [GB++](https://sorcerer-zhao.github.io/fwf-monitor/#compare/gbpp) | 阶段一 · Qwen3.5-4B 基座 | 861 / 1971 | 43.68% | 43.73% | 46.91% | 40.54% | 47.62% | 78.23% | 429 |
+| [GB++](https://sorcerer-zhao.github.io/fwf-monitor/#compare/gbpp) | 阶段一 · Checkpoint 196 | 1554 / 1971 | 78.84% | 78.93% | 85.19% | 72.67% | 77.98% | 98.38% | 32 |
+| [MintVid](https://sorcerer-zhao.github.io/fwf-monitor/#compare/mintvid) | 阶段一 · Qwen3.5-4B 基座 | 706 / 1897 | 37.22% | 39.82% | 43.55% | 36.09% | 50.83% | 73.75% | 498 |
+| [MintVid](https://sorcerer-zhao.github.io/fwf-monitor/#compare/mintvid) | 阶段一 · Checkpoint 196 | 1006 / 1897 | 53.03% | 66.32% | 85.37% | 47.27% | 63.15% | 97.94% | 39 |
+| [Dev 200](https://sorcerer-zhao.github.io/fwf-monitor/#compare/dev200) | 阶段一 · Qwen3.5-4B 基座 | 78 / 200 | 39.00% | 39.58% | 42.50% | 36.67% | 46.07% | 74.50% | 51 |
+| [Dev 200](https://sorcerer-zhao.github.io/fwf-monitor/#compare/dev200) | 阶段一 · Checkpoint 196 | 124 / 200 | 62.00% | 66.46% | 88.75% | 44.17% | 58.56% | 97.50% | 5 |
+| [Val 300](https://sorcerer-zhao.github.io/fwf-monitor/#compare/val300) | 阶段一 · Qwen3.5-4B 基座 | 111 / 259 | 42.86% | 42.89% | 35.38% | 50.39% | 52.85% | 75.68% | 63 |
+| [Val 300](https://sorcerer-zhao.github.io/fwf-monitor/#compare/val300) | 阶段一 · Checkpoint 100 | 171 / 259 | 66.02% | 66.04% | 61.54% | 70.54% | 68.16% | 97.68% | 6 |
+| [Val 300](https://sorcerer-zhao.github.io/fwf-monitor/#compare/val300) | 阶段一 · Checkpoint 196 | 191 / 259 | 73.75% | 73.72% | 80.00% | 67.44% | 72.80% | 98.07% | 5 |
+| [Val 300](https://sorcerer-zhao.github.io/fwf-monitor/#compare/val300) | 阶段二 · 起点 · Checkpoint 196 | 181 / 259 | 69.88% | 69.90% | 66.15% | 73.64% | 74.51% | 91.89% | 21 |
 
 ## MintVid General · 分生成器
 
