@@ -415,8 +415,8 @@ const taskSetting=r=>valWeVis(r)?'WeVisForensics 4B':valCondition(r)
 // The archive contains aggregate counts only. Match run IDs before using the
 // extra fields verified from the completed Val300 ledgers on 2026-12-20.
 const free6Runs=[
- {id:'f165fa597351ab98',tag:'ckpt196_free6_e0',label:'free6 · E0',real_ok:107,fake_ok:99,miss:1,errors:0,fp:23},
- {id:'869a9cb397bbc0bd',tag:'ckpt196_free6_e2',label:'free6 · E2',real_ok:99,fake_ok:94,miss:5,errors:4,fp:29}
+ {id:'f165fa597351ab98',tag:'ckpt196_free6_e0',label:'free6 · 四工具',real_ok:107,fake_ok:99,miss:1,errors:0,fp:23},
+ {id:'869a9cb397bbc0bd',tag:'ckpt196_free6_e2',label:'free6 · 四工具 + compare',real_ok:99,fake_ok:94,miss:5,errors:4,fp:29}
 ]
 const step180Harness={
  epoch2:{id:'f93b1d10f35301ae',name:'原版 harness'},
@@ -561,7 +561,7 @@ function waitingHTML(key){
  return alerts.join('')
 }
 function methods(key='all'){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次，E0 开放四工具，E2 另加 compare。Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
 }
 function valMatched(external,pair){
  if(!external?.matched||(!external.state&&!external.archived))return ''
