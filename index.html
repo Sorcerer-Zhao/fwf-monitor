@@ -163,6 +163,19 @@
  #compare .matrix thead th button span{display:none}
  .matrix .mini-bar b{font-size:12px}
 }
+/* Show all three evaluation rates without opening a history row. */
+.histrow{grid-template-columns:minmax(150px,1.5fr) minmax(96px,.77fr) minmax(242px,1.42fr) minmax(75px,.7fr) 18px}
+.histrow .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-variant-numeric:tabular-nums}
+.rates small,.rates b{display:block;white-space:nowrap}
+.rates small{font-size:11.5px;color:var(--dim);font-weight:400}
+.rates b{font-size:14px;margin-top:3px}
+@media(max-width:815px){.histrow{grid-template-columns:minmax(120px,1.2fr) minmax(76px,.76fr) minmax(232px,1.5fr) 16px}}
+@media(max-width:680px){
+ .histrow{grid-template-columns:minmax(0,1fr) 96px 13px;gap:6px}
+ .histrow>span:nth-child(3){display:none}
+ .histrow.rated>span.rates{display:grid;grid-column:1/-1;grid-row:2;text-align:left;gap:4px;padding-top:5px}
+ .histrow.rated:after{grid-row:1;grid-column:3}
+}
 </style>
 </head><body>
 <header><div class="wrap"><div class="row barhead">
@@ -176,7 +189,7 @@
 <section class="panel lower" id="recent" hidden></section></div>
 <section id="compare" hidden aria-label="模型评测对比"></section>
 <section id="history" class="panel" hidden><div class="row toolbar"><div class="filters" id="filters"></div><button class="cmp-cta" data-tab="compare">评测对比 →</button><input class="search" id="search" type="search" maxlength="60" placeholder="搜索任务或数据集" aria-label="搜索任务或数据集"></div>
-<div id="list"></div><p class="meta dimline">历史条目按已写入记录统计。评测展示逐条准确率，不能替代基准的官方分组成绩。</p></section>
+<div id="list"></div><p class="meta dimline">真片检出率和假片召回率分别以已评真片和假片为分母。准确率按全部已评视频计算，未提交判词计错。某类还没有样本时显示 —。</p></section>
 </main><footer><span>FWF · 公开只读监控</span><span>GPU 为整卡读数　·　时间按浏览器本地时区显示</span></footer></div>
 <script>
 'use strict'
@@ -235,11 +248,19 @@ function gpuPanel(nodes){
 }
 const legend=t=>'<span class="job-title"><span class="type '+(Object.hasOwn(types,t.kind)?t.kind:'')+'">'+esc(types[t.kind]||'任务')+'</span><b>'+esc(t.title)+'</b></span>'
 const tail=a=>a?.length?a[a.length-1][1]:null
+function evalRates(t){
+ const a=t.score||{}
+ const real=a.real_ok??(a.real>0&&a.n===a.real?a.ok:undefined)
+ const fake=a.fake_ok??(a.fake>0&&a.n===a.fake?a.ok:undefined)
+ return [['准确率',pct(a.ok,a.n)],['真片检出率',pct(real,a.real)],['假片召回率',pct(fake,a.fake)]]
+}
+const rateText=t=>evalRates(t).map(([label,value])=>label+' '+value).join(' · ')
 function criteria(t){
  const a=t.score||{}
  if(t.retry)return [['原记录保留',fmt(t.retained)],['补评已核验',fmt(t.done)],['补评剩余',fmt(t.total-t.done)]]
  if(t.kind==='train')return [['训练 Loss',fmt(tail(t.train)??t.train_loss,4)],['验证 Loss',fmt(tail(t.valid),4)],['Epoch',fmt(t.epoch,2)]]
- if(['eval','rollout'].includes(t.kind)){
+ if(t.kind==='eval')return evalRates(t)
+ if(t.kind==='rollout'){
   if(a.n&&a.fake&&a.real)return [['逐条准确率',pct(a.ok,a.n)],['真片召回',pct(a.real_ok,a.real)],['假片召回',pct(a.fake_ok,a.fake)]]
   return [[a.n?(a.fake?'假片召回':'真片召回'):'有判词',a.n?pct(a.ok,a.n):fmt(t.answered)],['判词覆盖率',pct(t.answered,t.done)],['计分条数',fmt(a.n)]]
  }
@@ -270,8 +291,9 @@ function liveTask(t){
 function hist(rows,prefix){
  if(!rows.length)return '<div class="empty">暂无符合条件的记录</div>'
  return '<div class="historylist"><div class="histrow caption"><span>任务名称</span><span>记录 / 计划</span><span>主要指标</span><span>记录进度</span><span></span></div>'+rows.map((t,i)=>{
- const m=criteria(t)[0]
- return '<details data-job="'+prefix+esc(t.kind+'-'+t.title)+'"><summary class="histrow">'+legend(t)+'<span>'+progress(t)+'</span><span>'+m[0]+' '+m[1]+'</span><span>'+pct(t.done,t.total)+bar(t.done,t.total)+'</span></summary><div class="detail">'+stats(criteria(t))+more(t)+comparisonLink(t)+'</div></details>'
+ const m=criteria(t)[0],rated=t.kind==='eval'&&!t.retry
+ const summary=rated?'<span class="rates">'+evalRates(t).map(([label,value])=>'<span><small>'+esc(label)+'</small><b>'+esc(value)+'</b></span>').join('')+'</span>':'<span>'+m[0]+' '+m[1]+'</span>'
+ return '<details data-job="'+prefix+esc(t.kind+'-'+t.title)+'"><summary class="histrow'+(rated?' rated':'')+'">'+legend(t)+'<span>'+progress(t)+'</span>'+summary+'<span>'+pct(t.done,t.total)+bar(t.done,t.total)+'</span></summary><div class="detail">'+stats(criteria(t))+more(t)+comparisonLink(t)+'</div></details>'
  }).join('')+'</div>'
 }
 // Checked against the node68 SFT v1 ledgers and WeVisForensics pilot, 2026-12-18.
@@ -294,7 +316,7 @@ const pairText=(a,against)=>'<span>仅 FWF 196 判对 <strong>'+fmt(a[0])+'</str
 const cmpTable=(caption,headers,body)=>'<div class="cmp-scroll" role="region" tabindex="0" aria-label="'+esc(caption)+'"><table class="ct" aria-label="'+esc(caption)+'"><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>'
 const cmpHead=(name,note,extra='')=>'<div class="cmp-head"><div><h2>'+esc(name)+'</h2><p class="meta">'+esc(note)+'</p></div>'+extra+'</div>'
 let bench='all',refGroup='all',cmpMetric=0
-const axes=['逐视频准确率','假片召回','假片 F1','平衡准确率','真片召回','判词覆盖率']
+const axes=['逐视频准确率','假片召回率','假片 F1','平衡准确率','真片检出率','判词覆盖率']
 const stageNames={1:'阶段一',2:'阶段二',3:'阶段三',4:'阶段四'}
 const getKey=t=>Object.keys(datasets).find(k=>String(t.title||'').split(' · ').some(x=>x===datasets[k]||x.startsWith(datasets[k]+' ')))
 const knownKey=k=>Object.hasOwn(datasets,k)
@@ -357,14 +379,15 @@ function waitingHTML(key){
   alerts.push('<section class="hold-msg"><div><b>'+datasets[p.key]+'　'+seriesName(p)+'</b><p>'+(retry?'原评测中部分工具调用未完成，保留 '+fmt(p.retained)+' 条。补评结果通过完整校验后纳入对比。':'正在核验清单和判词，暂不参与成绩对比。')+'</p></div>'+(retry?'<div class="recheck"><strong>补评已核验 '+fmt(p.done)+' / '+fmt(p.total)+'</strong>'+bar(p.done,p.total)+'</div>':'')+'</section>')
  }
  for(const t of last?.tasks||[]){
-  const k=getKey(t)
+  const ab=t.kind==='eval'&&String(t.title||'').startsWith('Val300 · ')
+  const k=ab?'val300':getKey(t)
   if(t.kind!=='eval'||t.retry||!k||(key!=='all'&&key!==k)||!cn(t.done)||!cn(t.total))continue
-  alerts.push('<section class="hold-msg waiting"><div><b>'+esc(t.title)+'</b><p>当前评测完成后自动加入对比。</p></div><div class="recheck"><strong>已评测 '+fmt(t.done)+' / '+fmt(t.total)+'</strong>'+bar(t.done,t.total)+'</div></section>')
+  alerts.push('<section class="hold-msg waiting"><div><b>'+esc(t.title)+'</b><p>'+esc(rateText(t))+'</p><p>'+(ab?'独立消融实验，单独记录。':'当前评测完成后自动加入对比。')+'</p></div><div class="recheck"><strong>已评测 '+fmt(t.done)+' / '+fmt(t.total)+'</strong>'+bar(t.done,t.total)+'</div></section>')
  }
  return alerts.join('')
 }
 function methods(){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片召回、假片召回分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段一和阶段二都关闭 thinking，工具调用上限分别为 6 次和 7 次。阶段二起点复用阶段一 Checkpoint 196，提示和工具集有变化，评估训练收益应选同阶段起点。Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段一和阶段二都关闭 thinking，工具调用上限分别为 6 次和 7 次。阶段二起点复用阶段一 Checkpoint 196，提示和工具集有变化，评估训练收益应选同阶段起点。Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
 }
 function overview(){
  const s=scores(),keys=Object.keys(datasets),i=activeMetric('all')
@@ -385,7 +408,7 @@ function localScores(key,d){
  const table=rows.map(r=>'<tr><th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>').join('')
  const explain=key==='val300'?'按固定的 259 条验证视频计分。阶段二起点与阶段一 Checkpoint 196 使用相同权重、不同工具及提示。请在同一阶段内比较增益。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':key==='mintvid'?'上表按 1,897 条独立视频计分。下方另列六组等权成绩。':'使用项目去重清单，所有模型按相同视频逐条计分。'
  return '<section class="panel weight-panel">'+cmpHead(named+' · '+axes[i],sample(c)+'　·　'+rows.length+' 份完整结果',formatAxis(i))+
- '<ul class="rank-rows">'+selected+'</ul>'+cmpTable('各模型逐视频指标',['权重','判对 / 总数','准确率','平衡准确率','真片召回','假片召回','假片 F1','判词覆盖率','无判词'],table)+
+ '<ul class="rank-rows">'+selected+'</ul>'+cmpTable('各模型逐视频指标',['权重','判对 / 总数','准确率','平衡准确率','真片检出率','假片召回率','假片 F1','判词覆盖率','无判词'],table)+
  '<p class="explain">'+explain+'</p>'+methods()+'</section>'
 }
 function baselinePanel(key,d){
