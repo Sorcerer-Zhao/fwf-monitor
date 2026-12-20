@@ -456,10 +456,10 @@ function official(r,group,i){
  if(group!=='all')return metricValue(r.groups[group],i)
  return avg6(Object.values(r.groups).map(c=>metricValue(c,i)))
 }
-let weightMetric=0,chosenMetric=false
-const activeMetric=key=>!chosenMetric&&key==='val300'?3:weightMetric
+const axisOrder=[3,0,1,2,4,5]
+let weightMetric=axisOrder[0]
 const percentBar=(v,r)=>'<div class="mini-bar band'+Math.min(3,r.stage)+'"><b>'+pc(v)+'</b>'+bar(v,100)+'</div>'
-const formatAxis=i=>'<label class="metric-label">对比指标<select id="weightMetric" class="cmp-select">'+axes.map((name,j)=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+name+'</option>').join('')+'</select></label>'
+const formatAxis=i=>'<label class="metric-label">对比指标<select id="weightMetric" class="cmp-select">'+axisOrder.map(j=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+axes[j]+'</option>').join('')+'</select></label>'
 function waitingHTML(key){
  const alerts=[]
  for(const p of (Array.isArray(last?.pendingEvaluations)?last.pendingEvaluations:[])){
@@ -530,7 +530,7 @@ function valRelationTable(key){
   '<p class="explain">首行差值为加 relation 减去不加 relation。关闭工具时也调整了相应提示词。无判词计错。'+detail+'</p></section>'
 }
 function overview(){
- const s=comparisonRows(),keys=Object.keys(datasets),i=activeMetric('all')
+ const s=comparisonRows(),keys=Object.keys(datasets),i=weightMetric
  const models=[...new Map(s.map(r=>[mdlId(r),r])).values()]
  const hdr=keys.map(k=>'<th scope="col"><button data-bench="'+k+'">'+datasets[k]+' <span aria-hidden="true">↗</span></button><small>'+fmt(sizes(benchSnapshot[k].full.base))+' 条</small></th>').join('')
  const rows=models.map(m=>(pendingLabel(m)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(m)+'</th>'+keys.map(k=>{
@@ -542,7 +542,7 @@ function overview(){
  '<p class="explain">横条范围为 0–100%。点击分数查看该评测集的全部指标。横线表示暂无完整结果。MintVid 此处按独立视频计分。</p>'+methods()+'</section>'
 }
 function localScores(key,d){
- const rows=comparisonRows(key),i=activeMetric(key),c=d.full.base
+ const rows=comparisonRows(key),i=weightMetric,c=d.full.base
  const named=key==='mintvid'?'MintVid General':datasets[key]
  const selected=rows.map(r=>'<li class="rank-row band'+Math.min(3,r.stage)+(pendingLabel(r)?' partial':'')+'">'+weightHTML(r)+bar(metricValue(r.full,i),100)+'<strong>'+pc(metricValue(r.full,i))+'</strong></li>').join('')
  const table=rows.map(r=>(pendingLabel(r)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>').join('')
@@ -634,8 +634,10 @@ function compareHTML(key,i,group){
  const choices=metrics.map((s,j)=>'<option value="'+j+'"'+(i===j?' selected':'')+'>'+s+'</option>').join('')
  const nav='<div class="bench-nav"><div class="filters" aria-label="选择评测集">'+tabs+'</div><button data-tab="history" data-eval-list="true" class="cmp-cta">查看评测记录 →</button></div>'
  const controls=d?.shared?'<div class="bench-nav"><h2>分项与参考对比</h2><label class="metric-label">参考图指标<select id="cmpMetric" class="cmp-select">'+choices+'</select></label></div>':''
- const main=all?overview():localScores(key,d)+controls+'<div class="cmp-grid">'+baselinePanel(key,d)+sharedScores(d,i)+'</div>'+byGenerator(d,i)+paperScores(d,i,group)
- return nav+(all?archiveHTML(key)+valRelationTable(key):valRelationTable(key)+archiveHTML(key))+(all?main+waitingHTML(key):waitingHTML(key)+main)+'<div class="cmp-note">数据来自项目评测记录，完成核验后自动更新。<a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">查看早期快照 ↗</a></div>'
+ const chart=all?overview():localScores(key,d)
+ const records=all?archiveHTML(key)+valRelationTable(key):valRelationTable(key)+archiveHTML(key)
+ const details=all?'':controls+'<div class="cmp-grid">'+baselinePanel(key,d)+sharedScores(d,i)+'</div>'+byGenerator(d,i)+paperScores(d,i,group)
+ return nav+chart+waitingHTML(key)+records+details+'<div class="cmp-note">数据来自项目评测记录，完成核验后自动更新。<a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">查看早期快照 ↗</a></div>'
 }
 function drawCompare(){
  const root=$('compare'),focusId=document.activeElement?.id,opened=root.querySelector('details[open]')!=null
@@ -752,7 +754,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.kind){category=b.dataset.kind;list()}
 })
 $('compare').addEventListener('change',e=>{
- if(e.target.id==='weightMetric'&&/^[0-5]$/.test(e.target.value)){weightMetric=Number(e.target.value);chosenMetric=true;drawCompare()}
+ if(e.target.id==='weightMetric'&&/^[0-5]$/.test(e.target.value)){weightMetric=Number(e.target.value);drawCompare()}
  if(e.target.id==='cmpMetric'&&['0','1','2'].includes(e.target.value)){
   cmpMetric=Number(e.target.value);drawCompare()
  }
