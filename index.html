@@ -181,6 +181,20 @@
 #compare tr.partial td,#compare tr.partial th{background:#fffaef}
 #compare .rank-row.partial{border-left:3px solid #d59d42;padding-left:8px}
 @media(max-width:560px){.weight-name b .condition{font-size:11px}}
+.val-relation .cmp-head{margin-bottom:7px}
+.val-relation .ct{table-layout:fixed;font-variant-numeric:tabular-nums}
+.val-relation .ct th:first-child{width:28%}
+.val-relation .ct tbody td{font-weight:650}
+.val-relation .ct tfoot{color:var(--dim)}
+.val-relation .ct tfoot td,.val-relation .ct tfoot th{border-top:1px solid var(--line);border-bottom:none}
+.val-relation .ct tfoot th{font-weight:500}
+.val-relation .ct td small{padding-left:8px}
+@media(max-width:690px){
+ .val-relation .ct th,.val-relation .ct td{padding:8px 2px;font-size:12px}
+ .val-relation .ct th:first-child{width:27%;white-space:normal}
+ .val-relation .ct td small{display:block;padding:2px 0 0}
+ .val-relation .ct thead th{white-space:normal;font-size:11px}
+}
 </style>
 </head><body>
 <header><div class="wrap"><div class="row barhead">
@@ -358,9 +372,12 @@ const variantOrder=r=>r.tag==='epoch2_rel_on'?1:r.tag==='epoch2_rel_off'?2:0
 const compareWeight=(a,b)=>a.stage-b.stage||modelOrder(a)-modelOrder(b)||variantOrder(a)-variantOrder(b)||a.tag.localeCompare(b.tag,'en',{numeric:true})
 const defaultScores=Object.entries(benchSnapshot).flatMap(([key,d])=>Object.entries(d.full).map(([tag,full])=>({key,stage:1,tag,full,groups:d.groups&&Object.fromEntries(Object.entries(d.groups).map(([k,v])=>[k,v[tag]]))})))
 defaultScores.push({key:'val300',stage:2,tag:'base196',full:{real:130,fake:129,real_ok:86,fake_ok:95,fp:31,miss:21}})
+// Verified final counts from live summary af68bb5ac445. Live and pending rows take priority.
+const valSnapshot=[{"stage":2,"key":"val300","tag":"epoch1","full":{"real":130,"fake":129,"real_ok":94,"fake_ok":80,"fp":27,"miss":18}},{"stage":2,"key":"val300","tag":"epoch2","full":{"real":130,"fake":129,"real_ok":99,"fake_ok":91,"fp":24,"miss":17}},{"key":"val300","stage":2,"tag":"epoch2_rel_on","full":{"real":130,"fake":129,"real_ok":102,"fake_ok":101,"fp":27,"miss":2}},{"key":"val300","stage":2,"tag":"epoch2_rel_off","full":{"real":130,"fake":129,"real_ok":102,"fake_ok":96,"fp":27,"miss":2}}]
 function scores(key='all'){
  const rows=new Map(),all=Array.isArray(last?.evaluations)?last.evaluations:[]
- for(const r of [...defaultScores,...all]){
+ const fallback=!Array.isArray(last?.evaluations)&&!last?.val300Running?.length&&!last?.tasks?.some(t=>/^Val300 · /.test(t.title||''))
+ for(const r of [...defaultScores,...(fallback?valSnapshot:[]),...all]){
   if(validRun(r)&&(key==='all'||key===r.key))rows.set(r.key+mdlId(r),r)
  }
  for(const r of (Array.isArray(last?.pendingEvaluations)?last.pendingEvaluations:[])){
@@ -425,6 +442,27 @@ function waitingHTML(key){
 }
 function methods(){
  return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段一和阶段二都关闭 thinking，工具调用上限分别为 6 次和 7 次。阶段二起点复用阶段一 Checkpoint 196，提示和工具集有变化，评估训练收益应选同阶段起点。Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
+}
+function valRelationTable(key){
+ if(key!=='all'&&key!=='val300')return ''
+ const runs=scores('val300').filter(valVariant)
+ const pair=Object.keys(valVariants).map(tag=>runs.find(r=>r.tag===tag))
+ if(!pair.every(Boolean))return ''
+ const cols=[4,1,0]
+ const rows=pair.map(r=>{
+  const c=r.full,parts=[[c.real_ok,c.real],[c.fake_ok,c.fake],[correct(c),sizes(c)]]
+  return '<tr><th scope="row">'+valCondition(r)+'</th>'+cols.map((j,i)=>'<td>'+pc(metricValue(c,j))+'<small>'+parts[i].join(' / ')+'</small></td>').join('')+'</tr>'
+ }).join('')
+ const delta=cols.map(j=>{
+  const v=metricValue(pair[0].full,j)-metricValue(pair[1].full,j)
+  return '<td>'+(v>0?'+':'')+fmt(v,2)+'</td>'
+ }).join('')
+ const note='阶段二 Step 180 · 同一批 259 条 · 上下文 65,536 · 关闭自动压缩'
+ const action=key==='all'?'<button class="cmp-cta" data-bench="val300">查看 Val300 全部结果 →</button>':''
+ return '<section class="panel val-relation">'+cmpHead('Val300 · relation 开关对比',note,action)+
+  '<table class="ct" aria-label="Val300 两组消融成绩"><thead><tr><th scope="col">评测设置</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+
+  '</tbody><tfoot><tr><th scope="row">差值（百分点）</th>'+delta+'</tr></tfoot></table>'+
+  '<p class="explain">差值为加 relation 减去不加 relation。关闭工具时也调整了相应提示词。无判词计错。</p></section>'
 }
 function overview(){
  const s=comparisonRows(),keys=Object.keys(datasets),i=activeMetric('all')
@@ -504,7 +542,7 @@ function compareHTML(key,i,group){
  const nav='<div class="bench-nav"><div class="filters" aria-label="选择评测集">'+tabs+'</div><button data-tab="history" data-eval-list="true" class="cmp-cta">查看评测记录 →</button></div>'
  const controls=d?.shared?'<div class="bench-nav"><h2>分项与参考对比</h2><label class="metric-label">参考图指标<select id="cmpMetric" class="cmp-select">'+choices+'</select></label></div>':''
  const main=all?overview():localScores(key,d)+controls+'<div class="cmp-grid">'+baselinePanel(key,d)+sharedScores(d,i)+'</div>'+byGenerator(d,i)+paperScores(d,i,group)
- return nav+(all?main+waitingHTML(key):waitingHTML(key)+main)+'<div class="cmp-note">数据来自项目评测记录，完成核验后自动更新。<a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">查看归档表 ↗</a></div>'
+ return nav+valRelationTable(key)+(all?main+waitingHTML(key):waitingHTML(key)+main)+'<div class="cmp-note">数据来自项目评测记录，完成核验后自动更新。<a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">查看归档表 ↗</a></div>'
 }
 function drawCompare(){
  const root=$('compare'),focusId=document.activeElement?.id,opened=root.querySelector('details[open]')!=null
