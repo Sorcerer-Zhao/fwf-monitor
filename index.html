@@ -86,6 +86,35 @@
 .metric-label{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:12px;font-weight:500}
 .weight-panel .cmp-head{margin-bottom:18px}
 .band1{--tone:#087d69;--tint:#e2f5ef}
+.archive-panel .cmp-scroll{max-height:455px;border-top:1px solid var(--line)}
+.archive-panel .ct{min-width:742px;font-variant-numeric:tabular-nums}
+.archive-panel .ct thead th{position:sticky;top:0;background:var(--paper);z-index:2;box-shadow:0 1px 0 var(--line)}
+.archive-panel .ct thead th:first-child{z-index:3}
+.archive-panel .ct small{display:block;margin-top:3px;font-weight:400}
+.archive-panel .ct tbody th{white-space:normal;max-width:270px;overflow-wrap:anywhere}
+.archive-panel .ct tbody th button{background:none;border:none;padding:0;color:var(--accent);font-size:inherit}
+.archive-panel .ct td b{font-weight:620}
+.archive-panel .ct .subset>*{background:#eff8f7;color:#08685e}
+.archive-panel .ct .subset td[colspan]{font-size:12px;white-space:normal}
+@media(max-width:690px){.archive-panel .ct{min-width:585px}.archive-panel .ct th:first-child{width:128px;max-width:128px}.archive-panel .ct td{padding-right:4px;padding-left:4px}.archive-panel .ct small{font-size:10px}.archive-panel .cmp-scroll{max-height:410px}}
+@media(max-width:690px){
+ .archive-panel .ct{min-width:0;width:100%;display:block}
+ .archive-panel .ct thead{display:none}
+ .archive-panel .ct tbody{display:block}
+ .archive-panel .ct tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;border-bottom:1px solid var(--line)}
+ .archive-panel .ct tbody th:first-child{position:static;max-width:none;width:auto;grid-column:span 6;padding:9px 6px 6px;border-bottom:0}
+ .archive-panel .ct th small{display:inline;padding-left:6px}
+ .archive-panel .ct tr td{grid-column:span 2;text-align:left;padding:5px 6px 7px;white-space:normal;border:0}
+ .archive-panel .ct tr td:before{display:block;font-size:10px;color:var(--dim);margin-bottom:3px}
+ .archive-panel .ct tr td:nth-child(2):before{content:'真片检出率'}
+ .archive-panel .ct tr td:nth-child(3):before{content:'假片召回率'}
+ .archive-panel .ct tr td:nth-child(4):before{content:'准确率'}
+ .archive-panel .ct tr td:nth-child(n+5){grid-column:span 3;font-size:11px;color:var(--dim);padding-top:0}
+ .archive-panel .ct tr td:nth-child(5):not([colspan]):before{display:inline;content:'工具错误 '}
+ .archive-panel .ct tr td:nth-child(6):before{display:inline;content:'其他无判词 '}
+ .archive-panel .ct .subset td[colspan]{grid-column:span 6}
+ .archive-panel .cmp-scroll{max-height:465px}
+}
 .band0{--tone:#945427;--tint:#fff1e3}
 .band2{--tone:#465cba;--tint:#ebefff}
 .band3{--tone:#88429a;--tint:#f5eafa}
@@ -368,7 +397,8 @@ function validCounts(c,ref){
  return c.real===ref.real&&c.fake===ref.fake&&realMiss>=0&&c.miss>=realMiss&&c.miss-realMiss<=c.fake-c.fake_ok
 }
 function validRun(r){
- if(!validModel(r)||(valWeVis(r)&&(r.errors!=null||r.done!=null))||r.state!=null||!validCounts(r.full,benchSnapshot[r.key].full.base))return false
+ if(!validModel(r)||r.state!=null||!validCounts(r.full,benchSnapshot[r.key].full.base))return false
+ if(valWeVis(r)&&(r.done!=null||(r.errors!=null&&(r.archived!==true||!cn(r.errors)||r.errors>r.full.miss))))return false
  return r.key!=='mintvid'||Object.keys(groupNames).every(k=>validCounts(r.groups?.[k],benchSnapshot.mintvid.groups[k].base))
 }
 const metricValue=(c,i)=>[...indicators(c),50*(c.real_ok/c.real+c.fake_ok/c.fake),100*c.real_ok/c.real,100*(sizes(c)-c.miss)/sizes(c)][i]
@@ -450,10 +480,11 @@ function methods(){
  return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段一和阶段二都关闭 thinking，工具调用上限分别为 6 次和 7 次。阶段二起点复用阶段一 Checkpoint 196，提示和工具集有变化，评估训练收益应选同阶段起点。Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
 }
 function valMatched(external,pair){
- if(!external?.matched||!external.state)return ''
+ if(!external?.matched||(!external.state&&!external.archived))return ''
+ const n=external.archived?sizes(external.full):external.done
  const data=external.matched,w=data.wevis4b
  const tags=pair.map(x=>x.tag)
- if(!validCounts(w,w)||!w.real||!w.fake||sizes(w)+external.errors!==external.done)return ''
+ if(!validCounts(w,w)||!w.real||!w.fake||sizes(w)+external.errors!==n)return ''
  if(!['real_ok','fake_ok','fp'].every(k=>w[k]===external.full[k])||w.miss+external.errors!==external.full.miss||w.real>external.full.real||w.fake>external.full.fake)return ''
  for(const r of pair){
   const c=data[r.tag]
@@ -464,11 +495,11 @@ function valMatched(external,pair){
   const c=data[tag],name=tag==='wevis4b'?'WeVisForensics 4B':('FWF · '+valVariants[tag])
   return '<tr><th scope="row">'+name+'</th>'+[[4,c.real_ok,c.real],[1,c.fake_ok,c.fake],[0,correct(c),sizes(c)]].map(([j,a,b])=>'<td>'+pc(metricValue(c,j))+'<small>'+a+' / '+b+'</small></td>').join('')+'</tr>'
  }).join('')
- const meta='相同的 '+sizes(w)+' 条视频 · 已评 '+external.done+' / 259'+(external.errors?' · 排除工具错误 '+external.errors+' 条':'')
+ const meta='相同的 '+sizes(w)+' 条视频 · 已评 '+n+' / 259'+(external.errors?' · 排除工具错误 '+external.errors+' 条':'')
  const on=data.epoch2_rel_on
  return '<section class="panel val-relation matched">'+cmpHead('Val300 · WeVis 同片对照',meta)+
   '<table class="ct" aria-label="相同可评分视频"><thead><tr><th scope="col">模型</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-  '<p class="explain">与加 relation 的 FWF 比较，只有 WeVis 判对 '+on.wevis_only+' 条，只有 FWF 判对 '+on.fwf_only+' 条。无判词计错。'+(external.incomplete?'仍有工具错误，以上为可评分子集成绩。':'当前子集随进度变化，完整结果以核验为准。')+'WeVis 可请求音频工具，FWF 只看画面。</p></section>'
+  '<p class="explain">与加 relation 的 FWF 比较，只有 WeVis 判对 '+on.wevis_only+' 条，只有 FWF 判对 '+on.fwf_only+' 条。无判词计错。'+(external.archived?'以上为可评分子集成绩。全量成绩见下表。':external.incomplete?'仍有工具错误，以上为可评分子集成绩。':'当前子集随进度变化，完整结果以核验为准。')+'WeVis 可请求音频工具，FWF 只看画面。</p></section>'
 }
 function valRelationTable(key){
  if(key!=='all'&&key!=='val300')return ''
@@ -477,7 +508,7 @@ function valRelationTable(key){
  if(!pair.every(Boolean))return ''
  const model=comparisonRows('val300').find(valWeVis)
  const matched=valMatched(model,pair)
- const external=matched?'':model
+ const external=matched&&!model.archived?'':model
  const cols=[4,1,0]
  const rows=(external?pair.concat(external):pair).map(r=>{
   const label=valWeVis(r)?'WeVisForensics 4B'+(r.state?'<small>'+pendingLabel(r)+' '+r.done+' / 259'+(r.errors?' · 工具错误 '+r.errors+' 条':'')+'</small>':''):valCondition(r)
@@ -490,10 +521,10 @@ function valRelationTable(key){
  }).join('')
  const delta=diff(pair[1])
  const vs=external&&!external.state?'<tr><th scope="row">加 relation − WeVis</th>'+diff(external)+'</tr>':''
- const detail=external?'WeVis 按原生流程探测音轨，FWF 只看画面。'+(external.state?'WeVis 暂按已评条目计分，工具错误暂计错，核验完成后再计算与 FWF 的差值。':'差值均为百分点。'):''
+ const detail=external?(external.archived?'WeVis 原生评测中有 '+external.errors+' 条工具错误，全量计错。':'WeVis 按原生流程探测音轨，FWF 只看画面。')+(external.state?'WeVis 暂按已评条目计分，工具错误暂计错，核验完成后再计算与 FWF 的差值。':'差值均为百分点。'):''
  const note='FWF 阶段二 Step 180 · 259 条视频 · 上下文 65,536 · 关闭自动压缩'
  const action=key==='all'?'<button class="cmp-cta" data-bench="val300">查看 Val300 全部结果 →</button>':''
- return matched+'<section class="panel val-relation">'+cmpHead(external?'Val300 · FWF 与 WeVisForensics':'Val300 · relation 开关对比',note,action)+
+ return matched+'<section class="panel val-relation">'+cmpHead(external?'Val300 · FWF 与 WeVisForensics 全量对比':'Val300 · relation 开关对比',note,action)+
   '<table class="ct" aria-label="Val300 模型与工具设置对比"><thead><tr><th scope="col">评测设置</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+
   '</tbody><tfoot><tr><th scope="row">差值（百分点）</th>'+delta+'</tr>'+vs+'</tfoot></table>'+
   '<p class="explain">首行差值为加 relation 减去不加 relation。关闭工具时也调整了相应提示词。无判词计错。'+detail+'</p></section>'
@@ -568,6 +599,34 @@ function paperScores(d,i,group){
  cmpTable('论文参考',['模型',metrics[i]+' · 0–100%',...metrics],body)+
  '<p class="explain">外部模型取自 <a href="https://arxiv.org/html/2611.21373v1" target="_blank" rel="noopener noreferrer">WeVisForensics 论文表 12</a>，模型名称沿用论文。'+(d.groups?'论文均值由各组已公布的单独分数计算，可能有舍入差异。':'')+'论文中的 Qwen3.5-4B 与本项目基座的推理配置分开记录。</p></section>'
 }
+function archiveHTML(key){
+ if(!Array.isArray(last?.evaluationArchive))return ''
+ const seen=new Set(),rows=[]
+ const valid=c=>c&&['real','fake','real_ok','fake_ok','miss'].every(k=>cn(c[k]))&&sizes(c)>0&&c.real_ok<=c.real&&c.fake_ok<=c.fake&&correct(c)+c.miss<=sizes(c)
+ for(const r of last.evaluationArchive){
+  if(!r||!(/^[a-f0-9]{16}$/).test(r.id)||seen.has(r.id)||!valid(r.full)||!cn(r.errors)||r.errors>r.full.miss)continue
+  if(typeof r.title!=='string'||typeof r.dataset!=='string'||!(knownKey(r.key)||r.key==='other')||(key!=='all'&&r.key!==key))continue
+  const s=r.scored,c=r.full
+  if(r.errors&&r.errors<sizes(c)){
+   if(!valid(s)||sizes(s)+r.errors!==sizes(c)||s.miss+r.errors!==c.miss||s.real>c.real||s.fake>c.fake||s.real_ok!==c.real_ok||s.fake_ok!==c.fake_ok)continue
+  }else if(s!=null)continue
+  seen.add(r.id)
+  rows.push(r)
+ }
+ if(!rows.length)return ''
+ const rate=(ok,n)=>n?'<b>'+pc(100*ok/n)+'</b><small>'+fmt(ok)+' / '+fmt(n)+'</small>':'—'
+ const cells=c=>'<td>'+rate(c.real_ok,c.real)+'</td><td>'+rate(c.fake_ok,c.fake)+'</td><td>'+rate(correct(c),sizes(c))+'</td>'
+ const row=r=>{
+  const c=r.full,src=r.node==='cluster'?'多机合并':/^node[0-9]+$/.test(r.node)?esc(r.node):''
+  const name=esc(r.title)
+  const set=knownKey(r.key)?'<button data-bench="'+r.key+'">'+esc(datasets[r.key])+' ↗</button>':esc(r.dataset)
+  const extra=r.scored?'<tr class="subset"><th scope="row">'+name+'<small>可评分子集</small></th>'+cells(r.scored)+'<td colspan="2">排除 '+fmt(r.errors)+' 条工具错误</td></tr>':''
+  return '<tr><th scope="row">'+name+'<small>'+set+(src?' · '+src:'')+' · '+r.id.slice(0,6)+'</small></th>'+cells(c)+'<td>'+fmt(r.errors)+'</td><td>'+fmt(c.miss-r.errors)+'</td></tr>'+extra
+ }
+ return '<section class="panel archive-panel">'+cmpHead('评测归档 · '+rows.length+' 份','按归档时间倒序排列。表内滚动查看早期成绩，点击评测集筛选。')+
+  cmpTable('已归档的评测',['模型与设置','真片检出率','假片召回率','准确率','工具错误','其他无判词'],rows.map(row).join(''))+
+  '<p class="explain">全量成绩将工具错误和无判词计错。浅色行单列排除工具错误后的结果。短编号区分同名复测，未记录的服务器不显示。各评测集分别比较。</p></section>'
+}
 function compareHTML(key,i,group){
  const all=key==='all'
  const d=benchSnapshot[key]
@@ -576,7 +635,7 @@ function compareHTML(key,i,group){
  const nav='<div class="bench-nav"><div class="filters" aria-label="选择评测集">'+tabs+'</div><button data-tab="history" data-eval-list="true" class="cmp-cta">查看评测记录 →</button></div>'
  const controls=d?.shared?'<div class="bench-nav"><h2>分项与参考对比</h2><label class="metric-label">参考图指标<select id="cmpMetric" class="cmp-select">'+choices+'</select></label></div>':''
  const main=all?overview():localScores(key,d)+controls+'<div class="cmp-grid">'+baselinePanel(key,d)+sharedScores(d,i)+'</div>'+byGenerator(d,i)+paperScores(d,i,group)
- return nav+valRelationTable(key)+(all?main+waitingHTML(key):waitingHTML(key)+main)+'<div class="cmp-note">数据来自项目评测记录，完成核验后自动更新。<a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">查看归档表 ↗</a></div>'
+ return nav+(all?archiveHTML(key)+valRelationTable(key):valRelationTable(key)+archiveHTML(key))+(all?main+waitingHTML(key):waitingHTML(key)+main)+'<div class="cmp-note">数据来自项目评测记录，完成核验后自动更新。<a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">查看早期快照 ↗</a></div>'
 }
 function drawCompare(){
  const root=$('compare'),focusId=document.activeElement?.id,opened=root.querySelector('details[open]')!=null
@@ -646,7 +705,7 @@ async function readURL(url,headers={}){
   const r=await fetch(url,{signal:c.signal,headers,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
   if(!r.ok)throw Error('status')
   const t=await r.text()
-  if(t.length>80000)throw Error('size')
+  if(t.length>4000000)throw Error('size')
   const d=JSON.parse(t)
   if(d.v!==1||!finite(d.at)||d.at>Date.now()/1000+180||!Array.isArray(d.nodes)||!Array.isArray(d.tasks)||!Array.isArray(d.history))throw Error('invalid')
   return d
