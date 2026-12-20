@@ -86,6 +86,7 @@
 .metric-label{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:12px;font-weight:500}
 .weight-panel .cmp-head{margin-bottom:18px}
 .band1{--tone:#087d69;--tint:#e2f5ef}
+.band0{--tone:#945427;--tint:#fff1e3}
 .band2{--tone:#465cba;--tint:#ebefff}
 .band3{--tone:#88429a;--tint:#f5eafa}
 .weight-name{display:inline-flex;align-items:center;gap:10px;line-height:1.4;white-space:nowrap;color:var(--ink)}
@@ -181,6 +182,8 @@
 #compare tr.partial td,#compare tr.partial th{background:#fffaef}
 #compare .rank-row.partial{border-left:3px solid #d59d42;padding-left:8px}
 @media(max-width:560px){.weight-name b .condition{font-size:11px}}
+.val-relation .ct th:first-child{overflow-wrap:anywhere;white-space:normal}
+.val-relation .ct th small{display:block;font-weight:500;color:var(--dim);white-space:normal}
 .val-relation .cmp-head{margin-bottom:7px}
 .val-relation .ct{table-layout:fixed;font-variant-numeric:tabular-nums}
 .val-relation .ct th:first-child{width:28%}
@@ -340,22 +343,24 @@ const stageNames={1:'阶段一',2:'阶段二',3:'阶段三',4:'阶段四'}
 const getKey=t=>String(t.title||'').startsWith('Val300 · ')?'val300':Object.keys(datasets).find(k=>String(t.title||'').split(' · ').some(x=>x===datasets[k]||x.startsWith(datasets[k]+' ')))
 const knownKey=k=>Object.hasOwn(datasets,k)
 const mdlId=r=>r.stage+'-'+r.tag
+const valWeVis=r=>r?.key==='val300'&&r.stage===0&&r.tag==='wevis4b'
+const taskSetting=r=>valWeVis(r)?'WeVisForensics 4B':valCondition(r)
 const valVariants={epoch2_rel_on:'加 relation',epoch2_rel_off:'不加 relation'}
 const valVariant=r=>r?.key==='val300'&&r.stage===2&&typeof r.tag==='string'&&Object.hasOwn(valVariants,r.tag)
 const valCondition=r=>valVariant(r)?valVariants[r.tag]:r.key==='val300'&&r.stage===2&&r.tag==='epoch2'?'原评测':''
-const pendingLabel=r=>r.state==='checking'?'核验中':r.state==='partial'?'进行中':''
-const weightLabel=r=>valVariant(r)?'Epoch 2 · Step 180':r.tag==='base'?'Qwen3.5-4B 基座':r.tag.startsWith('ckpt')?'Checkpoint '+r.tag.slice(4):r.tag.startsWith('base')?'起点 · Checkpoint '+r.tag.slice(4):'Epoch '+r.tag.slice(5)+(r.stage===2&&['epoch1','epoch2'].includes(r.tag)?' · Step '+90*Number(r.tag.slice(5)):'')
-const stageLabel=r=>stageNames[r.stage]||'阶段 '+r.stage
+const pendingLabel=r=>valWeVis(r)&&r.errors&&r.state==='checking'?'待补评':r.state==='checking'?'核验中':r.state==='partial'?'进行中':''
+const weightLabel=r=>valWeVis(r)?'WeVisForensics 4B':valVariant(r)?'Epoch 2 · Step 180':r.tag==='base'?'Qwen3.5-4B 基座':r.tag.startsWith('ckpt')?'Checkpoint '+r.tag.slice(4):r.tag.startsWith('base')?'起点 · Checkpoint '+r.tag.slice(4):'Epoch '+r.tag.slice(5)+(r.stage===2&&['epoch1','epoch2'].includes(r.tag)?' · Step '+90*Number(r.tag.slice(5)):'')
+const stageLabel=r=>valWeVis(r)?'外部模型':stageNames[r.stage]||'阶段 '+r.stage
 const seriesName=r=>stageLabel(r)+' · '+weightLabel(r)+(valCondition(r)?' · '+valCondition(r):'')
 function weightHTML(r){
  const condition=valCondition(r),pending=pendingLabel(r)
  const detail=condition?'<em class="condition">'+esc(condition)+'</em>':''
- const status=pending?'<em class="in-progress">'+pending+' '+fmt(r.done)+' / '+fmt(r.total)+'</em>':''
+ const status=pending?'<em class="in-progress">'+pending+' '+fmt(r.done)+' / '+fmt(r.total)+(valWeVis(r)&&r.errors?' · 工具错误 '+r.errors+' 条':'')+'</em>':''
  return '<span class="weight-name band'+Math.min(3,r.stage)+'"><span>'+stageLabel(r)+'</span><b>'+weightLabel(r)+detail+status+'</b></span>'
 }
 const cn=n=>Number.isSafeInteger(n)&&n>=0
 function validModel(r){
- return valVariant(r)||r&&knownKey(r.key)&&cn(r.stage)&&r.stage>0&&r.stage<100&&typeof r.tag==='string'&&/^(?:base|(?:base|ckpt|epoch)[1-9]\d{0,6})$/.test(r.tag)
+ return valWeVis(r)||valVariant(r)||r&&knownKey(r.key)&&cn(r.stage)&&r.stage>0&&r.stage<100&&typeof r.tag==='string'&&/^(?:base|(?:base|ckpt|epoch)[1-9]\d{0,6})$/.test(r.tag)
 }
 function validCounts(c,ref){
  if(!c||!['real','fake','real_ok','fake_ok','miss','fp'].every(k=>cn(c[k])))return false
@@ -363,7 +368,7 @@ function validCounts(c,ref){
  return c.real===ref.real&&c.fake===ref.fake&&realMiss>=0&&c.miss>=realMiss&&c.miss-realMiss<=c.fake-c.fake_ok
 }
 function validRun(r){
- if(!validModel(r)||r.state!=null||!validCounts(r.full,benchSnapshot[r.key].full.base))return false
+ if(!validModel(r)||(valWeVis(r)&&(r.errors!=null||r.done!=null))||r.state!=null||!validCounts(r.full,benchSnapshot[r.key].full.base))return false
  return r.key!=='mintvid'||Object.keys(groupNames).every(k=>validCounts(r.groups?.[k],benchSnapshot.mintvid.groups[k].base))
 }
 const metricValue=(c,i)=>[...indicators(c),50*(c.real_ok/c.real+c.fake_ok/c.fake),100*c.real_ok/c.real,100*(sizes(c)-c.miss)/sizes(c)][i]
@@ -391,11 +396,12 @@ function comparisonRows(key='all'){
  if(!['all','val300'].includes(key)||!Array.isArray(last?.val300Running))return complete
  const active=new Map(),ref=benchSnapshot.val300.full.base
  for(const r of last.val300Running){
-  if(!valVariant(r)||complete.some(x=>mdlId(x)===mdlId(r)))continue
+  if(!(valVariant(r)||valWeVis(r))||complete.some(x=>mdlId(x)===mdlId(r)))continue
   const c=r.full
   if(!validCounts(c,c)||!c.real||!c.fake||c.real>ref.real||c.fake>ref.fake)continue
   if(r.total!==sizes(ref)||r.done!==sizes(c)||r.state!==(r.done===r.total?'checking':'partial'))continue
-  const job=last.tasks?.find(t=>t.kind==='eval'&&String(t.title||'').startsWith('Val300 · '+valCondition(r)+' · '))
+  if(valWeVis(r)&&(!cn(r.errors)||r.errors>c.miss))continue
+  const job=last.tasks?.find(t=>t.kind==='eval'&&String(t.title||'').startsWith('Val300 · '+taskSetting(r)+' · '))
   if(!job||job.done!==r.done||job.total!==r.total||job.answered!==r.done-c.miss)continue
   if(!['real','fake','real_ok','fake_ok'].every(k=>job.score?.[k]===c[k]))continue
   active.set(r.tag,r)
@@ -434,7 +440,7 @@ function waitingHTML(key){
  for(const t of last?.tasks||[]){
   const ab=t.kind==='eval'&&String(t.title||'').startsWith('Val300 · ')
   const k=getKey(t)
-  if(ab&&comparisonRows('val300').some(r=>pendingLabel(r)&&t.title.startsWith('Val300 · '+valCondition(r)+' · ')))continue
+  if(ab&&comparisonRows('val300').some(r=>pendingLabel(r)&&t.title.startsWith('Val300 · '+taskSetting(r)+' · ')))continue
   if(t.kind!=='eval'||t.retry||!k||(key!=='all'&&key!==k)||!cn(t.done)||!cn(t.total))continue
   alerts.push('<section class="hold-msg waiting"><div><b>'+esc(t.title)+'</b><p>'+esc(rateText(t))+'</p><p>'+(ab?'核验后以独立条件加入 Val300 对比。':'当前评测完成后自动加入对比。')+'</p></div><div class="recheck"><strong>已评测 '+fmt(t.done)+' / '+fmt(t.total)+'</strong>'+bar(t.done,t.total)+'</div></section>')
  }
@@ -448,21 +454,26 @@ function valRelationTable(key){
  const runs=scores('val300').filter(valVariant)
  const pair=Object.keys(valVariants).map(tag=>runs.find(r=>r.tag===tag))
  if(!pair.every(Boolean))return ''
+ const external=comparisonRows('val300').find(valWeVis)
  const cols=[4,1,0]
- const rows=pair.map(r=>{
+ const rows=(external?pair.concat(external):pair).map(r=>{
+  const label=valWeVis(r)?'WeVisForensics 4B'+(r.state?'<small>'+pendingLabel(r)+' '+r.done+' / 259'+(r.errors?' · 工具错误 '+r.errors+' 条':'')+'</small>':''):valCondition(r)
   const c=r.full,parts=[[c.real_ok,c.real],[c.fake_ok,c.fake],[correct(c),sizes(c)]]
-  return '<tr><th scope="row">'+valCondition(r)+'</th>'+cols.map((j,i)=>'<td>'+pc(metricValue(c,j))+'<small>'+parts[i].join(' / ')+'</small></td>').join('')+'</tr>'
+  return '<tr><th scope="row">'+label+'</th>'+cols.map((j,i)=>'<td>'+pc(metricValue(c,j))+'<small>'+parts[i].join(' / ')+'</small></td>').join('')+'</tr>'
  }).join('')
- const delta=cols.map(j=>{
-  const v=metricValue(pair[0].full,j)-metricValue(pair[1].full,j)
+ const diff=other=>cols.map(j=>{
+  const v=metricValue(pair[0].full,j)-metricValue(other.full,j)
   return '<td>'+(v>0?'+':'')+fmt(v,2)+'</td>'
  }).join('')
- const note='阶段二 Step 180 · 同一批 259 条 · 上下文 65,536 · 关闭自动压缩'
+ const delta=diff(pair[1])
+ const vs=external&&!external.state?'<tr><th scope="row">加 relation − WeVis</th>'+diff(external)+'</tr>':''
+ const detail=external?'WeVis 按原生流程探测音轨，FWF 只看画面。'+(external.state?'WeVis 暂按已评条目计分，工具错误暂计错，核验完成后再计算与 FWF 的差值。':'差值均为百分点。'):''
+ const note='FWF 阶段二 Step 180 · 259 条视频 · 上下文 65,536 · 关闭自动压缩'
  const action=key==='all'?'<button class="cmp-cta" data-bench="val300">查看 Val300 全部结果 →</button>':''
- return '<section class="panel val-relation">'+cmpHead('Val300 · relation 开关对比',note,action)+
-  '<table class="ct" aria-label="Val300 两组消融成绩"><thead><tr><th scope="col">评测设置</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+
-  '</tbody><tfoot><tr><th scope="row">差值（百分点）</th>'+delta+'</tr></tfoot></table>'+
-  '<p class="explain">差值为加 relation 减去不加 relation。关闭工具时也调整了相应提示词。无判词计错。</p></section>'
+ return '<section class="panel val-relation">'+cmpHead(external?'Val300 · FWF 与 WeVisForensics':'Val300 · relation 开关对比',note,action)+
+  '<table class="ct" aria-label="Val300 模型与工具设置对比"><thead><tr><th scope="col">评测设置</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+
+  '</tbody><tfoot><tr><th scope="row">差值（百分点）</th>'+delta+'</tr>'+vs+'</tfoot></table>'+
+  '<p class="explain">首行差值为加 relation 减去不加 relation。关闭工具时也调整了相应提示词。无判词计错。'+detail+'</p></section>'
 }
 function overview(){
  const s=comparisonRows(),keys=Object.keys(datasets),i=activeMetric('all')
@@ -551,7 +562,7 @@ function drawCompare(){
  if(opened&&root.querySelector('details'))root.querySelector('details').open=true
  root.querySelectorAll?.('.cmp-scroll').forEach((n,j)=>{n.scrollLeft=offsets[j]||0})
  if(['cmpMetric','refGroup','weightMetric'].includes(focusId))$(focusId)?.focus({preventScroll:true})
- $('comparisonDate').textContent=last?.evaluations?'Qwen3.5-4B　·　更新于 '+stamp(last.at):'Qwen3.5-4B　·　已核验快照'
+ $('comparisonDate').textContent=last?.evaluations?'视频鉴伪　·　更新于 '+stamp(last.at):'Qwen3.5-4B　·　已核验快照'
 }
 
 function changeTab(v){
