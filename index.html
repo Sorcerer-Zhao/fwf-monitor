@@ -471,7 +471,9 @@ function validRun(r){
 const metricValue=(c,i)=>[...indicators(c),50*(c.real_ok/c.real+c.fake_ok/c.fake),100*c.real_ok/c.real,100*(sizes(c)-c.miss)/sizes(c)][i]
 const modelOrder=r=>r.tag.startsWith('base')?0:r.tag.startsWith('ckpt')?1:2
 const variantOrder=r=>r.tag==='epoch2_rel_on'?1:r.tag==='epoch2_rel_off'?2:0
-const compareWeight=(a,b)=>a.stage-b.stage||modelOrder(a)-modelOrder(b)||variantOrder(a)-variantOrder(b)||a.tag.localeCompare(b.tag,'en',{numeric:true})
+// Keep free6 at the end of each comparison in run order (E0, E2). Other rows get -1.
+const free6Order=r=>free6Runs.indexOf(free6Info(r))
+const compareWeight=(a,b)=>free6Order(a)-free6Order(b)||a.stage-b.stage||modelOrder(a)-modelOrder(b)||variantOrder(a)-variantOrder(b)||a.tag.localeCompare(b.tag,'en',{numeric:true})
 const defaultScores=Object.entries(benchSnapshot).flatMap(([key,d])=>Object.entries(d.full).map(([tag,full])=>({key,stage:1,tag,full,groups:d.groups&&Object.fromEntries(Object.entries(d.groups).map(([k,v])=>[k,v[tag]]))})))
 defaultScores.push({key:'val300',stage:2,tag:'base196',full:{real:130,fake:129,real_ok:86,fake_ok:95,fp:31,miss:21}})
 // Verified final counts from live summary af68bb5ac445. Live and pending rows take priority.
