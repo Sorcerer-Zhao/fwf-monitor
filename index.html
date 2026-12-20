@@ -207,7 +207,6 @@
  .histrow.rated:after{grid-row:1;grid-column:3}
 }
 .weight-name b .condition{display:block;font-style:normal;font-weight:550;color:var(--tone);font-size:12px;margin-top:2px}
-.weight-name b .setup{display:block;margin-top:3px;line-height:1.45;color:var(--dim);font-size:11px;font-weight:450;white-space:normal}
 .weight-panel .ct td .fraction{display:block;margin-top:2px;font-variant-numeric:tabular-nums}
 .weight-name b .in-progress{display:block;font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;color:#965208}
 #compare tr.partial td,#compare tr.partial th{background:#fffaef}
@@ -416,43 +415,44 @@ const taskSetting=r=>valWeVis(r)?'WeVisForensics 4B':valCondition(r)
 // The archive contains aggregate counts only. Match run IDs before using the
 // extra fields verified from the completed Val300 ledgers on 2026-12-20.
 const free6Runs=[
- {id:'f165fa597351ab98',tag:'ckpt196_free6_e0',label:'E0 · free6 四工具',real_ok:107,fake_ok:99,miss:1,errors:0,fp:23,tokens:10382981,seconds:49.74500772200772},
- {id:'869a9cb397bbc0bd',tag:'ckpt196_free6_e2',label:'E2 · free6 四工具 + compare',real_ok:99,fake_ok:94,miss:5,errors:4,fp:29,tokens:11249018,seconds:55.333752895752895}
+ {id:'f165fa597351ab98',tag:'ckpt196_free6_e0',label:'free6 · E0',real_ok:107,fake_ok:99,miss:1,errors:0,fp:23},
+ {id:'869a9cb397bbc0bd',tag:'ckpt196_free6_e2',label:'free6 · E2',real_ok:99,fake_ok:94,miss:5,errors:4,fp:29}
 ]
 const step180Harness={
- epoch2:{id:'f93b1d10f35301ae',text:'原版 harness · 32K · 自动压缩开'},
- epoch2_rel_on:{id:'ebdba739ff99ffe9',text:'长上下文 harness · 64K · 自动压缩关'},
- epoch2_rel_off:{id:'d1132067b8d0bec5',text:'长上下文 harness · 64K · 自动压缩关'}
+ epoch2:{id:'f93b1d10f35301ae',name:'原版 harness'},
+ epoch2_rel_on:{id:'ebdba739ff99ffe9',name:'长上下文 · 加 relation'},
+ epoch2_rel_off:{id:'d1132067b8d0bec5',name:'长上下文 · 不加 relation'}
 }
-const free6Info=r=>r?.key==='val300'&&r.stage===1&&free6Runs.find(p=>p.tag===r.tag)
-const runCost=(p,c)=>fmt(p.tokens/sizes(c))+' token/片 · '+fmt(p.seconds,2)+' 秒/片'
-function runSetup(r){
- const p=free6Info(r)
- if(p)return runCost(p,r.full)
- return r.key==='val300'&&r.stage===2?step180Harness[r.tag]?.text||'':''
+const free6Info=r=>r?.key==='val300'&&r.stage===2&&free6Runs.find(p=>p.tag===r.tag)
+function harnessName(r){
+ if(r.key!=='val300'||r.stage!==2)return ''
+ return free6Info(r)?.label||step180Harness[r.tag]?.name||''
 }
 function sameArchive(r,p){
  return r.key==='val300'&&r.node==='node95'&&r.id===p.id&&r.errors===p.errors&&
   r.full.real===130&&r.full.fake===129&&['real_ok','fake_ok','miss'].every(k=>r.full[k]===p[k])
 }
-function archiveSetup(r){
- if(r.key!=='val300')return ''
- const p=free6Runs.find(p=>sameArchive(r,p))
- if(p)return runCost(p,r.full)
- return Object.values(step180Harness).find(x=>x.id===r.id)?.text||''
+function archiveName(r){
+ if(r.key==='val300'){
+  const p=free6Runs.find(p=>sameArchive(r,p))
+  if(p)return '阶段二 · Checkpoint 196 · '+p.label
+  const harness=Object.values(step180Harness).find(x=>x.id===r.id)
+  if(harness)return '阶段二 · Step 180 · '+harness.name
+ }
+ return r.title
 }
 const valVariants={epoch2_rel_on:'加 relation',epoch2_rel_off:'不加 relation'}
 const valVariant=r=>r?.key==='val300'&&r.stage===2&&typeof r.tag==='string'&&Object.hasOwn(valVariants,r.tag)
-const valCondition=r=>free6Info(r)?.label||(valVariant(r)?valVariants[r.tag]:r.key==='val300'&&r.stage===2&&r.tag==='epoch2'?'原评测（含 relation）':'')
+const valCondition=r=>valVariant(r)?valVariants[r.tag]:harnessName(r)
 const pendingLabel=r=>valWeVis(r)&&r.errors&&r.state==='checking'?'待补评':r.state==='checking'?'核验中':r.state==='partial'?'进行中':''
 const weightLabel=r=>free6Info(r)?'Checkpoint 196':valWeVis(r)?'WeVisForensics 4B':valVariant(r)?'Epoch 2 · Step 180':r.tag==='base'?'Qwen3.5-4B 基座':r.tag.startsWith('ckpt')?'Checkpoint '+r.tag.slice(4):r.tag.startsWith('base')?'起点 · Checkpoint '+r.tag.slice(4):'Epoch '+r.tag.slice(5)+(r.stage===2&&['epoch1','epoch2'].includes(r.tag)?' · Step '+90*Number(r.tag.slice(5)):'')
 const stageLabel=r=>valWeVis(r)?'外部模型':stageNames[r.stage]||'阶段 '+r.stage
-const seriesName=r=>[stageLabel(r),weightLabel(r),valCondition(r),runSetup(r)].filter(Boolean).join(' · ')
+const seriesName=r=>[stageLabel(r),weightLabel(r),harnessName(r)].filter(Boolean).join(' · ')
 function weightHTML(r){
- const condition=valCondition(r),pending=pendingLabel(r),setup=runSetup(r)
+ const condition=harnessName(r),pending=pendingLabel(r)
  const detail=condition?'<em class="condition">'+esc(condition)+'</em>':''
  const status=pending?'<em class="in-progress">'+pending+' '+fmt(r.done)+' / '+fmt(r.total)+(valWeVis(r)&&r.errors?' · 工具错误 '+r.errors+' 条':'')+'</em>':''
- return '<span class="weight-name band'+Math.min(3,r.stage)+'"><span>'+stageLabel(r)+'</span><b>'+weightLabel(r)+detail+(setup?'<small class="setup">'+esc(setup)+'</small>':'')+status+'</b></span>'
+ return '<span class="weight-name band'+Math.min(3,r.stage)+'"><span>'+stageLabel(r)+'</span><b>'+weightLabel(r)+detail+status+'</b></span>'
 }
 const cn=n=>Number.isSafeInteger(n)&&n>=0
 function validModel(r){
@@ -487,7 +487,7 @@ function scores(key='all'){
  }
  return [...rows.values()].sort(compareWeight)
 }
-// Join the verified free6 runs to the weight table without overwriting the original checkpoint.
+// Group free6 by the Stage II harness. The original Stage I checkpoint remains a separate run.
 function completedRows(key='all'){
  const rows=scores(key)
  if(key!=='all'&&key!=='val300')return rows
@@ -498,7 +498,7 @@ function completedRows(key='all'){
   const {tag,fp,real_ok,fake_ok,miss}=p
   const counts=record?.full||{real:130,fake:129,real_ok,fake_ok,miss}
   const full={...counts,fp}
-  if(validCounts(full,benchSnapshot.val300.full.base))rows.push({key:'val300',stage:1,tag,full})
+  if(validCounts(full,benchSnapshot.val300.full.base))rows.push({key:'val300',stage:2,tag,full})
  }
  return rows.sort(compareWeight)
 }
@@ -558,8 +558,8 @@ function waitingHTML(key){
  }
  return alerts.join('')
 }
-function methods(){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段一和阶段二都关闭 thinking，工具调用上限分别为 6 次和 7 次。阶段二起点复用阶段一 Checkpoint 196，提示和工具集有变化，评估训练收益应选同阶段起点。Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
+function methods(key='all'){
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次，E0 开放四工具，E2 另加 compare。Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
 }
 function valMatched(external,pair){
  if(!external?.matched||(!external.state&&!external.archived))return ''
@@ -604,7 +604,7 @@ function valRelationTable(key){
  const delta=diff(pair[1])
  const vs=external&&!external.state?'<tr><th scope="row">加 relation − WeVis</th>'+diff(external)+'</tr>':''
  const detail=external?(external.archived?'WeVis 原生评测中有 '+external.errors+' 条工具错误，全量计错。':'WeVis 按原生流程探测音轨，FWF 只看画面。')+(external.state?'WeVis 暂按已评条目计分，工具错误暂计错，核验完成后再计算与 FWF 的差值。':'差值均为百分点。'):''
- const note='FWF 阶段二 Step 180 · 长上下文 harness · 65,536 · 关闭自动压缩 · 259 条视频'
+ const note='FWF 阶段二 Step 180 · 长上下文 harness · 259 条视频'
  const action=key==='all'?'<button class="cmp-cta" data-bench="val300">查看 Val300 全部结果 →</button>':''
  return matched+'<section class="panel val-relation">'+cmpHead(external?'Val300 · FWF 与 WeVisForensics 全量对比':'Val300 · relation 开关对比',note,action)+
   '<table class="ct" aria-label="Val300 模型与工具设置对比"><thead><tr><th scope="col">评测设置</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+
@@ -619,7 +619,7 @@ function overview(){
   const row=s.find(r=>mdlId(r)===mdlId(m)&&r.key===k)
   return '<td>'+(row?'<button class="cell" data-bench="'+k+'" aria-label="'+seriesName(row)+' '+datasets[k]+' '+axes[i]+' '+pc(metricValue(row.full,i))+'">'+percentBar(metricValue(row.full,i),row)+'</button>':'<span class="empty-score" aria-label="暂无完整结果">—</span>')+'</td>'
  }).join('')+'</tr>').join('')
- return '<section class="panel weight-panel">'+cmpHead('各评测集 · '+axes[i],countNote(s)+'　·　按阶段、权重和评测设置分行显示',formatAxis(i))+
+ return '<section class="panel weight-panel">'+cmpHead('各评测集 · '+axes[i],countNote(s)+'　·　按阶段、权重和 harness 分行显示',formatAxis(i))+
  '<div class="cmp-scroll overview-grid" role="region" tabindex="0" aria-label="各权重跨评测集成绩"><table class="ct matrix"><thead><tr><th scope="col">评测阶段及权重</th>'+hdr+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
  '<p class="explain">横条范围为 0–100%。点击分数查看该评测集的全部指标。横线表示暂无完整结果。MintVid 此处按独立视频计分。</p>'+methods()+'</section>'
 }
@@ -632,10 +632,10 @@ function localScores(key,d){
   return key==='val300'&&label?'<small class="fraction">'+fmt(c[label+'_ok'])+' / '+fmt(c[label])+'</small>':''
  }
  const table=rows.map(r=>(pendingLabel(r)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+fraction(r.full,j)+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>').join('')
- const explain=key==='val300'?'全量结果按同一批 259 条视频计分，工具错误和无判词均计错。阶段一 Checkpoint 196 的 free6 配置最多观察 6 次，E0 用四工具，E2 另加 compare。阶段二 Step 180 三组均允许 7 次观察，由模型自主提交答案。原版 harness 使用 32,768 上下文，自动压缩开启，含 relation。长上下文 harness 使用 65,536 上下文，关闭自动压缩。不加 relation 时同步调整工具说明和提示。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':key==='mintvid'?'上表按 1,897 条独立视频计分。下方另列六组等权成绩。':'使用项目去重清单，所有模型按相同视频逐条计分。'
+ const explain=key==='val300'?'全量结果按同一批 259 条视频计分，工具错误和无判词均计错。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':key==='mintvid'?'上表按 1,897 条独立视频计分。下方另列六组等权成绩。':'使用项目去重清单，所有模型按相同视频逐条计分。'
  return '<section class="panel weight-panel">'+cmpHead(named+' · '+axes[i],sample(c)+'　·　'+countNote(rows),formatAxis(i))+
  '<ul class="rank-rows">'+selected+'</ul>'+cmpTable('各模型逐视频指标',['权重','判对 / 总数','准确率','平衡准确率','真片检出率','假片召回率','假片 F1','判词覆盖率','无判词'],table)+
- '<p class="explain">'+explain+'</p>'+methods()+'</section>'
+ '<p class="explain">'+explain+'</p>'+methods(key)+'</section>'
 }
 function baselinePanel(key,d){
  const vals=completedRows(key)
@@ -646,7 +646,7 @@ function baselinePanel(key,d){
   return '<div class="pair-item"><div class="row">'+weightHTML(r)+change(v-b)+'</div><div class="cmp-big"><strong>'+pc(v)+'</strong></div><div class="cmp-note">对比 '+weightLabel(ref)+'　'+pc(b)+'</div></div>'
  }).join('')
  const title=d.groups?'MintVid General · 六组等权准确率':key==='val300'?'同阶段对照 · 平衡准确率':'同阶段对照 · 逐视频准确率'
- return '<section class="panel">'+cmpHead(title,d.groups?'按生成器复用真片，3,189 次计分，各组权重相同。':'与同阶段的基座或起始权重比较。')+rows+(d.paired?scope(pairText(d.paired,'基座')):'')+'</section>'
+ return '<section class="panel">'+cmpHead(title,d.groups?'按生成器复用真片，3,189 次计分，各组权重相同。':key==='val300'?'与同阶段起点比较。free6 沿用起点权重。':'与同阶段的基座或起始权重比较。')+rows+(d.paired?scope(pairText(d.paired,'基座')):'')+'</section>'
 }
 function sharedScores(d,i){
  if(!d.shared){
@@ -708,10 +708,10 @@ function archiveHTML(key){
  const cells=c=>'<td>'+rate(c.real_ok,c.real)+'</td><td>'+rate(c.fake_ok,c.fake)+'</td><td>'+rate(correct(c),sizes(c))+'</td>'
  const row=r=>{
   const c=r.full,src=r.node==='cluster'?'多机合并':/^node[0-9]+$/.test(r.node)?esc(r.node):''
-  const setup=archiveSetup(r),name=esc(r.title)
+  const name=esc(archiveName(r))
   const set=knownKey(r.key)?'<button data-bench="'+r.key+'">'+esc(datasets[r.key])+' ↗</button>':esc(r.dataset)
   const extra=r.scored?'<tr class="subset"><th scope="row">'+name+'<small>可评分子集</small></th>'+cells(r.scored)+'<td colspan="2">排除 '+fmt(r.errors)+' 条工具错误</td></tr>':''
-  return '<tr><th scope="row">'+name+(setup?'<small>'+esc(setup)+'</small>':'')+'<small>'+set+(src?' · '+src:'')+' · '+r.id.slice(0,6)+'</small></th>'+cells(c)+'<td>'+fmt(r.errors)+'</td><td>'+fmt(c.miss-r.errors)+'</td></tr>'+extra
+  return '<tr><th scope="row">'+name+'<small>'+set+(src?' · '+src:'')+' · '+r.id.slice(0,6)+'</small></th>'+cells(c)+'<td>'+fmt(r.errors)+'</td><td>'+fmt(c.miss-r.errors)+'</td></tr>'+extra
  }
  return '<section class="panel archive-panel">'+cmpHead('评测归档 · '+rows.length+' 份','按归档时间倒序排列。表内滚动查看早期成绩，点击评测集筛选。')+
   cmpTable('已归档的评测',['模型与设置','真片检出率','假片召回率','准确率','工具错误','其他无判词'],rows.map(row).join(''))+
