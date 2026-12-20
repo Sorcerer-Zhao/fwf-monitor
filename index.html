@@ -449,12 +449,35 @@ function waitingHTML(key){
 function methods(){
  return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段一和阶段二都关闭 thinking，工具调用上限分别为 6 次和 7 次。阶段二起点复用阶段一 Checkpoint 196，提示和工具集有变化，评估训练收益应选同阶段起点。Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
 }
+function valMatched(external,pair){
+ if(!external?.matched||!external.state)return ''
+ const data=external.matched,w=data.wevis4b
+ const tags=pair.map(x=>x.tag)
+ if(!validCounts(w,w)||!w.real||!w.fake||sizes(w)+external.errors!==external.done)return ''
+ if(!['real_ok','fake_ok','fp'].every(k=>w[k]===external.full[k])||w.miss+external.errors!==external.full.miss||w.real>external.full.real||w.fake>external.full.fake)return ''
+ for(const r of pair){
+  const c=data[r.tag]
+  if(!validCounts(c,w)||!cn(c.fwf_only)||!cn(c.wevis_only)||correct(c)-c.fwf_only!==correct(w)-c.wevis_only||c.fwf_only>correct(c)||c.wevis_only>sizes(w)-correct(c))return ''
+  if(!['real_ok','fake_ok','miss','fp'].every(k=>c[k]<=r.full[k]))return ''
+ }
+ const rows=[...tags,'wevis4b'].map(tag=>{
+  const c=data[tag],name=tag==='wevis4b'?'WeVisForensics 4B':('FWF · '+valVariants[tag])
+  return '<tr><th scope="row">'+name+'</th>'+[[4,c.real_ok,c.real],[1,c.fake_ok,c.fake],[0,correct(c),sizes(c)]].map(([j,a,b])=>'<td>'+pc(metricValue(c,j))+'<small>'+a+' / '+b+'</small></td>').join('')+'</tr>'
+ }).join('')
+ const meta='相同的 '+sizes(w)+' 条视频 · 已评 '+external.done+' / 259'+(external.errors?' · 排除工具错误 '+external.errors+' 条':'')
+ const on=data.epoch2_rel_on
+ return '<section class="panel val-relation matched">'+cmpHead('Val300 · WeVis 同片对照',meta)+
+  '<table class="ct" aria-label="相同可评分视频"><thead><tr><th scope="col">模型</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+  '<p class="explain">与加 relation 的 FWF 比较，只有 WeVis 判对 '+on.wevis_only+' 条，只有 FWF 判对 '+on.fwf_only+' 条。无判词计错。'+(external.incomplete?'仍有工具错误，以上为可评分子集成绩。':'当前子集随进度变化，完整结果以核验为准。')+'WeVis 可请求音频工具，FWF 只看画面。</p></section>'
+}
 function valRelationTable(key){
  if(key!=='all'&&key!=='val300')return ''
  const runs=scores('val300').filter(valVariant)
  const pair=Object.keys(valVariants).map(tag=>runs.find(r=>r.tag===tag))
  if(!pair.every(Boolean))return ''
- const external=comparisonRows('val300').find(valWeVis)
+ const model=comparisonRows('val300').find(valWeVis)
+ const matched=valMatched(model,pair)
+ const external=matched?'':model
  const cols=[4,1,0]
  const rows=(external?pair.concat(external):pair).map(r=>{
   const label=valWeVis(r)?'WeVisForensics 4B'+(r.state?'<small>'+pendingLabel(r)+' '+r.done+' / 259'+(r.errors?' · 工具错误 '+r.errors+' 条':'')+'</small>':''):valCondition(r)
@@ -470,7 +493,7 @@ function valRelationTable(key){
  const detail=external?'WeVis 按原生流程探测音轨，FWF 只看画面。'+(external.state?'WeVis 暂按已评条目计分，工具错误暂计错，核验完成后再计算与 FWF 的差值。':'差值均为百分点。'):''
  const note='FWF 阶段二 Step 180 · 259 条视频 · 上下文 65,536 · 关闭自动压缩'
  const action=key==='all'?'<button class="cmp-cta" data-bench="val300">查看 Val300 全部结果 →</button>':''
- return '<section class="panel val-relation">'+cmpHead(external?'Val300 · FWF 与 WeVisForensics':'Val300 · relation 开关对比',note,action)+
+ return matched+'<section class="panel val-relation">'+cmpHead(external?'Val300 · FWF 与 WeVisForensics':'Val300 · relation 开关对比',note,action)+
   '<table class="ct" aria-label="Val300 模型与工具设置对比"><thead><tr><th scope="col">评测设置</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+
   '</tbody><tfoot><tr><th scope="row">差值（百分点）</th>'+delta+'</tr>'+vs+'</tfoot></table>'+
   '<p class="explain">首行差值为加 relation 减去不加 relation。关闭工具时也调整了相应提示词。无判词计错。'+detail+'</p></section>'
