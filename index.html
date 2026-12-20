@@ -207,6 +207,8 @@
  .histrow.rated:after{grid-row:1;grid-column:3}
 }
 .weight-name b .condition{display:block;font-style:normal;font-weight:550;color:var(--tone);font-size:12px;margin-top:2px}
+.weight-name b .setup{display:block;margin-top:3px;line-height:1.45;color:var(--dim);font-size:11px;font-weight:450;white-space:normal}
+.weight-panel .ct td .fraction{display:block;margin-top:2px;font-variant-numeric:tabular-nums}
 .weight-name b .in-progress{display:block;font-style:normal;font-size:11px;font-variant-numeric:tabular-nums;color:#965208}
 #compare tr.partial td,#compare tr.partial th{background:#fffaef}
 #compare .rank-row.partial{border-left:3px solid #d59d42;padding-left:8px}
@@ -411,18 +413,46 @@ const knownKey=k=>Object.hasOwn(datasets,k)
 const mdlId=r=>r.stage+'-'+r.tag
 const valWeVis=r=>r?.key==='val300'&&r.stage===0&&r.tag==='wevis4b'
 const taskSetting=r=>valWeVis(r)?'WeVisForensics 4B':valCondition(r)
+// The archive contains aggregate counts only. Match run IDs before using the
+// extra fields verified from the completed Val300 ledgers on 2026-12-20.
+const free6Runs=[
+ {id:'f165fa597351ab98',tag:'ckpt196_free6_e0',label:'E0 · free6 四工具',real_ok:107,fake_ok:99,miss:1,errors:0,fp:23,tokens:10382981,seconds:49.74500772200772},
+ {id:'869a9cb397bbc0bd',tag:'ckpt196_free6_e2',label:'E2 · free6 四工具 + compare',real_ok:99,fake_ok:94,miss:5,errors:4,fp:29,tokens:11249018,seconds:55.333752895752895}
+]
+const step180Harness={
+ epoch2:{id:'f93b1d10f35301ae',text:'原版 harness · 32K · 自动压缩开'},
+ epoch2_rel_on:{id:'ebdba739ff99ffe9',text:'长上下文 harness · 64K · 自动压缩关'},
+ epoch2_rel_off:{id:'d1132067b8d0bec5',text:'长上下文 harness · 64K · 自动压缩关'}
+}
+const free6Info=r=>r?.key==='val300'&&r.stage===1&&free6Runs.find(p=>p.tag===r.tag)
+const runCost=(p,c)=>fmt(p.tokens/sizes(c))+' token/片 · '+fmt(p.seconds,2)+' 秒/片'
+function runSetup(r){
+ const p=free6Info(r)
+ if(p)return runCost(p,r.full)
+ return r.key==='val300'&&r.stage===2?step180Harness[r.tag]?.text||'':''
+}
+function sameArchive(r,p){
+ return r.key==='val300'&&r.node==='node95'&&r.id===p.id&&r.errors===p.errors&&
+  r.full.real===130&&r.full.fake===129&&['real_ok','fake_ok','miss'].every(k=>r.full[k]===p[k])
+}
+function archiveSetup(r){
+ if(r.key!=='val300')return ''
+ const p=free6Runs.find(p=>sameArchive(r,p))
+ if(p)return runCost(p,r.full)
+ return Object.values(step180Harness).find(x=>x.id===r.id)?.text||''
+}
 const valVariants={epoch2_rel_on:'加 relation',epoch2_rel_off:'不加 relation'}
 const valVariant=r=>r?.key==='val300'&&r.stage===2&&typeof r.tag==='string'&&Object.hasOwn(valVariants,r.tag)
-const valCondition=r=>valVariant(r)?valVariants[r.tag]:r.key==='val300'&&r.stage===2&&r.tag==='epoch2'?'原评测':''
+const valCondition=r=>free6Info(r)?.label||(valVariant(r)?valVariants[r.tag]:r.key==='val300'&&r.stage===2&&r.tag==='epoch2'?'原评测（含 relation）':'')
 const pendingLabel=r=>valWeVis(r)&&r.errors&&r.state==='checking'?'待补评':r.state==='checking'?'核验中':r.state==='partial'?'进行中':''
-const weightLabel=r=>valWeVis(r)?'WeVisForensics 4B':valVariant(r)?'Epoch 2 · Step 180':r.tag==='base'?'Qwen3.5-4B 基座':r.tag.startsWith('ckpt')?'Checkpoint '+r.tag.slice(4):r.tag.startsWith('base')?'起点 · Checkpoint '+r.tag.slice(4):'Epoch '+r.tag.slice(5)+(r.stage===2&&['epoch1','epoch2'].includes(r.tag)?' · Step '+90*Number(r.tag.slice(5)):'')
+const weightLabel=r=>free6Info(r)?'Checkpoint 196':valWeVis(r)?'WeVisForensics 4B':valVariant(r)?'Epoch 2 · Step 180':r.tag==='base'?'Qwen3.5-4B 基座':r.tag.startsWith('ckpt')?'Checkpoint '+r.tag.slice(4):r.tag.startsWith('base')?'起点 · Checkpoint '+r.tag.slice(4):'Epoch '+r.tag.slice(5)+(r.stage===2&&['epoch1','epoch2'].includes(r.tag)?' · Step '+90*Number(r.tag.slice(5)):'')
 const stageLabel=r=>valWeVis(r)?'外部模型':stageNames[r.stage]||'阶段 '+r.stage
-const seriesName=r=>stageLabel(r)+' · '+weightLabel(r)+(valCondition(r)?' · '+valCondition(r):'')
+const seriesName=r=>[stageLabel(r),weightLabel(r),valCondition(r),runSetup(r)].filter(Boolean).join(' · ')
 function weightHTML(r){
- const condition=valCondition(r),pending=pendingLabel(r)
+ const condition=valCondition(r),pending=pendingLabel(r),setup=runSetup(r)
  const detail=condition?'<em class="condition">'+esc(condition)+'</em>':''
  const status=pending?'<em class="in-progress">'+pending+' '+fmt(r.done)+' / '+fmt(r.total)+(valWeVis(r)&&r.errors?' · 工具错误 '+r.errors+' 条':'')+'</em>':''
- return '<span class="weight-name band'+Math.min(3,r.stage)+'"><span>'+stageLabel(r)+'</span><b>'+weightLabel(r)+detail+status+'</b></span>'
+ return '<span class="weight-name band'+Math.min(3,r.stage)+'"><span>'+stageLabel(r)+'</span><b>'+weightLabel(r)+detail+(setup?'<small class="setup">'+esc(setup)+'</small>':'')+status+'</b></span>'
 }
 const cn=n=>Number.isSafeInteger(n)&&n>=0
 function validModel(r){
@@ -457,9 +487,24 @@ function scores(key='all'){
  }
  return [...rows.values()].sort(compareWeight)
 }
-// Incomplete rows are visible but excluded from scores(), baselines and final result counts.
+// Join the verified free6 runs to the weight table without overwriting the original checkpoint.
+function completedRows(key='all'){
+ const rows=scores(key)
+ if(key!=='all'&&key!=='val300')return rows
+ const archive=archiveRows('val300')
+ for(const p of free6Runs){
+  const record=archive.find(r=>sameArchive(r,p))
+  if(last&&!record)continue
+  const {tag,fp,real_ok,fake_ok,miss}=p
+  const counts=record?.full||{real:130,fake:129,real_ok,fake_ok,miss}
+  const full={...counts,fp}
+  if(validCounts(full,benchSnapshot.val300.full.base))rows.push({key:'val300',stage:1,tag,full})
+ }
+ return rows.sort(compareWeight)
+}
+// Incomplete rows are visible but excluded from baselines and final result counts.
 function comparisonRows(key='all'){
- const complete=scores(key)
+ const complete=completedRows(key)
  if(!['all','val300'].includes(key)||!Array.isArray(last?.val300Running))return complete
  const active=new Map(),ref=benchSnapshot.val300.full.base
  for(const r of last.val300Running){
@@ -559,7 +604,7 @@ function valRelationTable(key){
  const delta=diff(pair[1])
  const vs=external&&!external.state?'<tr><th scope="row">加 relation − WeVis</th>'+diff(external)+'</tr>':''
  const detail=external?(external.archived?'WeVis 原生评测中有 '+external.errors+' 条工具错误，全量计错。':'WeVis 按原生流程探测音轨，FWF 只看画面。')+(external.state?'WeVis 暂按已评条目计分，工具错误暂计错，核验完成后再计算与 FWF 的差值。':'差值均为百分点。'):''
- const note='FWF 阶段二 Step 180 · 259 条视频 · 上下文 65,536 · 关闭自动压缩'
+ const note='FWF 阶段二 Step 180 · 长上下文 harness · 65,536 · 关闭自动压缩 · 259 条视频'
  const action=key==='all'?'<button class="cmp-cta" data-bench="val300">查看 Val300 全部结果 →</button>':''
  return matched+'<section class="panel val-relation">'+cmpHead(external?'Val300 · FWF 与 WeVisForensics 全量对比':'Val300 · relation 开关对比',note,action)+
   '<table class="ct" aria-label="Val300 模型与工具设置对比"><thead><tr><th scope="col">评测设置</th><th scope="col">真片检出率</th><th scope="col">假片召回率</th><th scope="col">准确率</th></tr></thead><tbody>'+rows+
@@ -582,14 +627,18 @@ function localScores(key,d){
  const rows=comparisonRows(key),i=weightMetric,c=d.full.base
  const named=key==='mintvid'?'MintVid General':datasets[key]
  const selected=rows.map(r=>'<li class="rank-row band'+Math.min(3,r.stage)+(pendingLabel(r)?' partial':'')+'">'+weightHTML(r)+bar(metricValue(r.full,i),100)+'<strong>'+pc(metricValue(r.full,i))+'</strong></li>').join('')
- const table=rows.map(r=>(pendingLabel(r)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>').join('')
- const explain=key==='val300'?'完整结果按同一批 259 条视频计分。原评测和两组消融使用相同的阶段二 Step 180 权重。两组消融均将上下文增至 65,536，关闭自动压缩，保留模型自主提交。停用 relation 时同时调整相应提示。进行中的分数只覆盖已评视频，不计入下方同阶段对照。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':key==='mintvid'?'上表按 1,897 条独立视频计分。下方另列六组等权成绩。':'使用项目去重清单，所有模型按相同视频逐条计分。'
+ const fraction=(c,j)=>{
+  const label=j===4?'real':j===1?'fake':''
+  return key==='val300'&&label?'<small class="fraction">'+fmt(c[label+'_ok'])+' / '+fmt(c[label])+'</small>':''
+ }
+ const table=rows.map(r=>(pendingLabel(r)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+fraction(r.full,j)+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>').join('')
+ const explain=key==='val300'?'全量结果按同一批 259 条视频计分，工具错误和无判词均计错。阶段一 Checkpoint 196 的 free6 配置最多观察 6 次，E0 用四工具，E2 另加 compare。阶段二 Step 180 三组均允许 7 次观察，由模型自主提交答案。原版 harness 使用 32,768 上下文，自动压缩开启，含 relation。长上下文 harness 使用 65,536 上下文，关闭自动压缩。不加 relation 时同步调整工具说明和提示。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':key==='mintvid'?'上表按 1,897 条独立视频计分。下方另列六组等权成绩。':'使用项目去重清单，所有模型按相同视频逐条计分。'
  return '<section class="panel weight-panel">'+cmpHead(named+' · '+axes[i],sample(c)+'　·　'+countNote(rows),formatAxis(i))+
  '<ul class="rank-rows">'+selected+'</ul>'+cmpTable('各模型逐视频指标',['权重','判对 / 总数','准确率','平衡准确率','真片检出率','假片召回率','假片 F1','判词覆盖率','无判词'],table)+
  '<p class="explain">'+explain+'</p>'+methods()+'</section>'
 }
 function baselinePanel(key,d){
- const vals=scores(key)
+ const vals=completedRows(key)
  const rows=vals.filter(r=>!r.tag.startsWith('base')).map(r=>{
   const ref=vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
   if(!ref)return ''
@@ -601,7 +650,7 @@ function baselinePanel(key,d){
 }
 function sharedScores(d,i){
  if(!d.shared){
-  const list=scores(d===benchSnapshot.val300?'val300':'dev200')
+  const list=completedRows(d===benchSnapshot.val300?'val300':'dev200')
   return '<section class="panel">'+cmpHead('判词覆盖率','有明确判词的视频占比')+'<div class="cmp-bars">'+list.map(r=>'<div class="cmp-bar band'+Math.min(r.stage,3)+'"><div class="row">'+weightHTML(r)+'<b>'+pc(metricValue(r.full,5))+'</b></div>'+bar(sizes(r.full)-r.full.miss,sizes(r.full))+'</div>').join('')+'</div></section>'
  }
  const c=d.shared.ckpt196,w=d.shared.wevis
@@ -636,8 +685,8 @@ function paperScores(d,i,group){
  cmpTable('论文参考',['模型',metrics[i]+' · 0–100%',...metrics],body)+
  '<p class="explain">外部模型取自 <a href="https://arxiv.org/html/2611.21373v1" target="_blank" rel="noopener noreferrer">WeVisForensics 论文表 12</a>，模型名称沿用论文。'+(d.groups?'论文均值由各组已公布的单独分数计算，可能有舍入差异。':'')+'论文中的 Qwen3.5-4B 与本项目基座的推理配置分开记录。</p></section>'
 }
-function archiveHTML(key){
- if(!Array.isArray(last?.evaluationArchive))return ''
+function archiveRows(key){
+ if(!Array.isArray(last?.evaluationArchive))return []
  const seen=new Set(),rows=[]
  const valid=c=>c&&['real','fake','real_ok','fake_ok','miss'].every(k=>cn(c[k]))&&sizes(c)>0&&c.real_ok<=c.real&&c.fake_ok<=c.fake&&correct(c)+c.miss<=sizes(c)
  for(const r of last.evaluationArchive){
@@ -650,15 +699,19 @@ function archiveHTML(key){
   seen.add(r.id)
   rows.push(r)
  }
+ return rows
+}
+function archiveHTML(key){
+ const rows=archiveRows(key)
  if(!rows.length)return ''
  const rate=(ok,n)=>n?'<b>'+pc(100*ok/n)+'</b><small>'+fmt(ok)+' / '+fmt(n)+'</small>':'—'
  const cells=c=>'<td>'+rate(c.real_ok,c.real)+'</td><td>'+rate(c.fake_ok,c.fake)+'</td><td>'+rate(correct(c),sizes(c))+'</td>'
  const row=r=>{
   const c=r.full,src=r.node==='cluster'?'多机合并':/^node[0-9]+$/.test(r.node)?esc(r.node):''
-  const name=esc(r.title)
+  const setup=archiveSetup(r),name=esc(r.title)
   const set=knownKey(r.key)?'<button data-bench="'+r.key+'">'+esc(datasets[r.key])+' ↗</button>':esc(r.dataset)
   const extra=r.scored?'<tr class="subset"><th scope="row">'+name+'<small>可评分子集</small></th>'+cells(r.scored)+'<td colspan="2">排除 '+fmt(r.errors)+' 条工具错误</td></tr>':''
-  return '<tr><th scope="row">'+name+'<small>'+set+(src?' · '+src:'')+' · '+r.id.slice(0,6)+'</small></th>'+cells(c)+'<td>'+fmt(r.errors)+'</td><td>'+fmt(c.miss-r.errors)+'</td></tr>'+extra
+  return '<tr><th scope="row">'+name+(setup?'<small>'+esc(setup)+'</small>':'')+'<small>'+set+(src?' · '+src:'')+' · '+r.id.slice(0,6)+'</small></th>'+cells(c)+'<td>'+fmt(r.errors)+'</td><td>'+fmt(c.miss-r.errors)+'</td></tr>'+extra
  }
  return '<section class="panel archive-panel">'+cmpHead('评测归档 · '+rows.length+' 份','按归档时间倒序排列。表内滚动查看早期成绩，点击评测集筛选。')+
   cmpTable('已归档的评测',['模型与设置','真片检出率','假片召回率','准确率','工具错误','其他无判词'],rows.map(row).join(''))+
