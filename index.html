@@ -227,6 +227,13 @@
  .val-relation .ct td small{display:block;padding:2px 0 0}
  .val-relation .ct thead th{white-space:normal;font-size:11px}
 }
+.task-node{color:var(--dim);font-size:12px;line-height:1.7;margin-bottom:8px}
+.node-activity{font-size:12px;margin:7px 0 10px;color:var(--dim);line-height:1.6}
+.node-activity.busy{display:flex;gap:6px;flex-wrap:wrap;color:var(--accent)}
+.node-activity.busy span{display:inline-block;background:var(--soft);border-radius:5px;padding:3px 8px}
+.task-errors{margin:3px 0 6px}
+.past-teacher summary{padding:12px 0;color:var(--dim);font-size:13px}
+.past-teacher{margin:0 0 10px;border-bottom:1px solid var(--line)}
 </style>
 </head><body>
 <header><div class="wrap"><div class="row barhead">
@@ -234,7 +241,7 @@
 <nav class="tabs" role="tablist" aria-label="监控页面"><button role="tab" id="liveTab" aria-selected="true" data-tab="live">实时总览</button><button role="tab" id="compareTab" data-tab="compare" aria-selected="false">评测对比</button><button role="tab" id="historyTab" aria-selected="false" data-tab="history">历史记录</button></nav></div>
 <div class="left"><div class="tag warn" id="status" aria-live="polite">连接中</div><button class="refresh" id="refresh" aria-label="刷新数据"><svg width="15" height="15" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8a7.2 7.2 0 1 0-.7 5M17 3v5h-5"/></svg><span>刷新</span></button></div>
 </div></div></header>
-<div class="wrap"><main><div class="row intro"><div><h1 id="title">实时总览</h1><p class="meta" id="comparisonDate" hidden>Qwen3.5-4B · 各阶段模型</p><p class="meta" id="updated">正在读取最新汇总…</p></div><div class="introR" id="refreshNote">运行时约每 2 分钟采样发布 · 页面自动刷新</div></div>
+<div class="wrap"><main><div class="row intro"><div><h1 id="title">实时总览</h1><p class="meta" id="comparisonDate" hidden>Qwen3.5-4B · 各阶段模型</p><p class="meta" id="updated">正在读取最新汇总…</p></div><div class="introR" id="refreshNote">每分钟检查两台节点 · 页面自动刷新</div></div>
 <div id="alert" role="status" hidden></div>
 <div id="live"><div id="panels" class="layout"><div class="panel empty">正在连接监控数据…</div></div>
 <section class="panel lower" id="recent" hidden></section></div>
@@ -278,6 +285,29 @@ function stage(s){
  '<div class="meta">已核对 '+fmt(l)+' 条，其中 '+fmt(s.correct)+' 条判对。'+(final?'':'初筛数量可能在最终检查后减少。')+'</div>'+
  '<div class="meta dimline row minor"><span>生成集统计 · 非独立评测</span><span>'+fact+'</span></div></section>'
 }
+function nodeActivity(n,old){
+ const check=last?.activity?.[n.host]
+ if(!check)return ''
+ const jobs=(last?.tasks||[]).filter(t=>t.node===n.host)
+ const roles=Array.isArray(check.roles)?check.roles:[]
+ const busy=n.gpus.some(g=>g.util>0||g.used>1024)
+ const note=(text,cls='')=>'<p class="node-activity '+cls+'">'+esc(text)+'</p>'
+ if(old||staleData())return note('当前任务状态待刷新','warn')
+ if(!check.ok)return note('任务采集暂不可用','warn')
+ const pieces=jobs.map(t=>{
+  const label=(t.title||'').split(' · ')
+  const name=label[0]==='Val300'&&/^[A-Z]\d{0,3}$/.test(label[1]||'')?label[0]+' '+label[1]:(types[t.kind]||'任务')
+  const gpu=t.cards?.length?' · GPU '+t.cards.map(i=>fmt(i)).join('+'):''
+  return '<span>'+esc(name+gpu)+'</span>'
+ })
+ if(pieces.length)return '<div class="node-activity busy">'+pieces.join('')+'</div>'+(check.invalid?note('部分任务的进度暂不可用','warn'):'')
+ if(check.invalid)return note('已定位任务，进度暂不可用','warn')
+ if(roles.length){
+  const names={train:'训练',eval:'评测',rollout:'轨迹生成',serve:'推理服务'}
+  return note(roles.filter(k=>Object.hasOwn(names,k)).map(k=>names[k]).join(' · ')+'　暂无可核验的进度')
+ }
+ return note(busy?'GPU 有占用，尚未识别对应任务':'未发现活动任务')
+}
 function gpuPanel(nodes){
  const ok=nodes.filter(n=>!staleNode(n)),g=ok.flatMap(n=>n.gpus)
  const used=g.filter(a=>finite(a.used)&&finite(a.total)),vram=key=>used.length?used.reduce((a,b)=>a+b[key],0)/1024:null
@@ -288,7 +318,7 @@ function gpuPanel(nodes){
   if(!n||!n.gpus.length){html+='<div class="node warn">'+id+' · 暂缺读数</div>';continue}
   const old=staleNode(n)
   html+='<div class="node'+(old?' old':'')+'"><div class="row"><h3><i class="dot"></i>'+id+'</h3><span class="meta '+(old?'warn':'')+'">'+(old?'旧快照 '+stamp(n.at):n.gpus.length+' × '+esc(n.gpus[0].type))+'</span></div>'+
-  '<div class="gpu caption"><span>卡号</span><span>利用率</span><span>显存 GiB</span><span>℃</span><span>W</span></div>'
+  nodeActivity(n,old)+'<div class="gpu caption"><span>卡号</span><span>利用率</span><span>显存 GiB</span><span>℃</span><span>W</span></div>'
   for(const a of n.gpus){
     html+='<div class="gpu reading"><span class="id"># '+fmt(a.index)+'</span><span>'+pct(a.util,100,0)+bar(a.util,100)+'</span>'+
     '<span class="mem">'+fmt(a.used/1024,1)+' / '+fmt(a.total/1024,1)+bar(a.used,a.total)+'</span><span class="'+(a.temp>=85?'warn':'')+'">'+fmt(a.temp)+'</span><span>'+fmt(a.watts)+'</span></div>'
@@ -336,8 +366,15 @@ function more(t){
 }
 const progress=t=>['zip','files'].includes(t.kind)?fmt(t.done/1073741824,1)+' / '+fmt(t.total/1073741824,1)+' GiB':fmt(t.done)+' / '+fmt(t.total)
 function liveTask(t){
+ const ids=t.cards?.length?'GPU '+t.cards.map(i=>fmt(i)).join(' + '):''
+ const title=String(t.title||'').split(' · ').filter(v=>v!==t.node)
+ const cond=title.filter(v=>v.startsWith('Checkpoint ')||v.startsWith('预算 ')).join(' · ')
+ const desc=t.node?'<div class="task-node">'+[t.node,ids,cond].filter(Boolean).map(esc).join('　·　')+'</div>':''
+ const label=t.node&&cond?title.filter(v=>!v.startsWith('Checkpoint ')&&!v.startsWith('预算 ')).join(' · '):t.title
+ const issue=finite(t.toolErrors)?'<span class="'+(t.toolErrors?'warn':'')+'">工具错误 '+fmt(t.toolErrors)+' 条</span>':''
+
  const extra=finite(t.workers)?'并发 '+fmt(t.workers)+' / '+fmt(t.concurrency):t.kind==='train'?'训练步数':''
- return '<section class="panel compact"><div class="row">'+legend(t)+'<b class="flexnum">'+pct(t.done,t.total)+'</b></div>'+bar(t.done,t.total)+'<div class="row meta"><span>'+progress(t)+'</span><span>'+extra+'</span></div>'+stats(criteria(t))+more(t)+comparisonLink(t)+'</section>'
+ return '<section class="panel compact">'+desc+'<div class="row">'+legend({...t,title:label})+'<b class="flexnum">'+pct(t.done,t.total)+'</b></div>'+bar(t.done,t.total)+'<div class="row meta"><span>'+progress(t)+'</span><span>'+extra+'</span></div>'+stats(criteria(t))+more(t)+(issue?'<div class="meta task-errors">'+issue+'</div>':'')+comparisonLink(t)+'</section>'
 }
 function hist(rows,prefix){
  if(!rows.length)return '<div class="empty">暂无符合条件的记录</div>'
@@ -656,7 +693,7 @@ function changeTab(v){
  $('compare').hidden=!comparison
  $('updated').hidden=comparison
  $('comparisonDate').hidden=!comparison
- $('refreshNote').textContent=comparison?'完整成绩自动更新 · 小样本单独列示':'运行时约每 2 分钟采样发布 · 页面自动刷新'
+ $('refreshNote').textContent=comparison?'完整成绩自动更新 · 小样本单独列示':'每分钟检查两台节点 · 页面自动刷新'
  if(comparison){
   const next=!key||key==='all'?'all':knownKey(key)?key:'gbpp'
   if(next!==bench||!$('compare').firstElementChild){
@@ -668,34 +705,42 @@ function changeTab(v){
  $('title').textContent=tabNames[view]
  for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===view))
 }
+function teacherHistory(){
+ const s=last?.pastStage||last?.stage
+ return s&&!['running','checking'].includes(s.status)?s:null
+}
 function list(){
  const q=$('search').value.trim().toLowerCase()
  const filtered=(last?.history||[]).filter(t=>(category==='all'||t.kind===category)&&t.title.toLowerCase().includes(q))
- $('list').innerHTML=hist(filtered,'h')
+ const old=teacherHistory()
+ const show=old&&['all','rollout'].includes(category)&&'教师轨迹生成 · 阶段二 · qwen4-max'.includes(q)
+ const past=show?'<details class="past-teacher" data-job="past-teacher"><summary>教师轨迹生成 · 阶段二 · Qwen4-Max　'+esc(states[old.status]||'历史记录')+'　'+fmt(old.done)+' / '+fmt(old.total)+'</summary>'+stage(old)+'</details>':''
+ $('list').innerHTML=past+(filtered.length||!show?hist(filtered,'h'):'')
  for(const b of document.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===category))
 }
 function render(){
  if(!last)return
  const opened=new Set([...document.querySelectorAll('details[open][data-job]')].map(j=>j.dataset.job))
  const jobs=last.tasks.map(liveTask).join('')
- const left=(last.stage?stage(last.stage):'')+jobs
+ const teaching=last.stage&&['running','checking'].includes(last.stage.status)
+ const left=jobs+(teaching?stage(last.stage):'')
  $('panels').innerHTML='<div class="col">'+(left||'<section class="panel empty">暂无可识别的活动任务</section>')+'</div><div class="col">'+gpuPanel(last.nodes)+'</div>'
- const recent=last.history.filter(t=>['train','eval','rollout'].includes(t.kind))
- const preview=['train','rollout','eval'].map(k=>recent.find(t=>t.kind===k)).filter(Boolean)
+ const recent=last.history.filter(t=>['train','eval'].includes(t.kind))
+ const preview=['train','eval'].map(k=>recent.find(t=>t.kind===k)).filter(Boolean)
  $('recent').hidden=preview.length===0
- $('recent').innerHTML='<div class="row heading"><h2>近期记录</h2><span class="compare-actions"><button data-tab="compare" class="link">评测对比 →</button><button data-tab="history" class="link">查看全部 '+last.history.length+' 条 →</button></span></div>'+hist(preview,'r')
+ $('recent').innerHTML='<div class="row heading"><h2>近期记录</h2><span class="compare-actions"><button data-tab="compare" class="link">评测对比 →</button><button data-tab="history" class="link">查看全部 '+(last.history.length+Number(!!teacherHistory()))+' 条 →</button></span></div>'+hist(preview,'r')
  list()
  if(view==='compare')drawCompare()
  for(const d of document.querySelectorAll('details'))if(opened.has(d.dataset.job))d.open=true
 }
 function health(){
- const partial=last&&(last.nodes.length!==2||last.nodes.some(staleNode))
+ const partial=last&&(last.nodes.length!==2||last.nodes.some(staleNode)||Object.values(last.activity||{}).some(a=>!a.ok))
  const late=staleData()
  const w=failed||late||partial
  const value=failed?'连接失败':late?'旧快照':partial?'部分离线':'数据正常'
  $('status').innerHTML='<i class="dot"></i>'+value
  $('status').className=w?'tag warn':'tag'
- const tip=!last?'暂时无法获取监控汇总，请检查 GitHub 连接后重试。':failed||late?'当前显示的是上一次成功采样的快照，任务状态可能已变化。页面正在自动重试。':partial?'部分节点未返回最新读数，汇总只计算本次在线的 GPU。':''
+ const tip=!last?'暂时无法获取监控汇总，请检查 GitHub 连接后重试。':failed||late?'当前显示的是上一次成功采样的快照，任务状态可能已变化。页面正在自动重试。':partial?'部分节点的任务或 GPU 读数暂不可用。':''
  $('alert').hidden=!tip;$('alert').textContent=tip
  if(!last){$('updated').textContent='等待读取';$('panels').innerHTML='<section class="panel empty">数据暂不可用</section>';return}
  const ago=Math.max(0,Math.floor((Date.now()/1000-last.at)/60))
