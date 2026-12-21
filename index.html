@@ -395,9 +395,9 @@ const groupNames={hailuo:'Hailuo 2.3',jimeng:'即梦 3.0 Pro',kling:'Kling 2.5 T
 const metrics=['准确率','假片召回','假片 F1']
 const sizes=c=>c.real+c.fake
 const correct=c=>c.real_ok+c.fake_ok
-const indicators=c=>[correct(c)*100/sizes(c),100*c.fake_ok/c.fake,200*c.fake_ok/(c.fake+c.fake_ok+c.fp)]
+const indicators=c=>[correct(c)*100/sizes(c),100*c.fake_ok/c.fake,finite(c.fp)?200*c.fake_ok/(c.fake+c.fake_ok+c.fp):null]
 const avg6=a=>a.reduce((n,x)=>n+x,0)/6
-const pc=(v,d=2)=>fmt(v,d)+'%'
+const pc=(v,d=2)=>finite(v)?fmt(v,d)+'%':'—'
 const change=n=>'<span class="cmp-change'+(n<0?' minus':'')+'">'+(n>0?'+':'')+fmt(n,2)+' 个百分点</span>'
 const sample=c=>fmt(sizes(c))+' 条 · 真 '+fmt(c.real)+' / 假 '+fmt(c.fake)
 const scope=(s)=>'<div class="cmp-scope">'+s+'</div>'
@@ -425,6 +425,7 @@ const step180Harness={
 }
 const free6Info=r=>r?.key==='val300'&&r.stage===2&&free6Runs.find(p=>p.tag===r.tag)
 function harnessName(r){
+ if(r.archiveId)return (r.condition||'')+(r.suffix||'')
  if(r.key!=='val300'||r.stage!==2)return ''
  return free6Info(r)?.label||step180Harness[r.tag]?.name||''
 }
@@ -445,14 +446,14 @@ const valVariants={epoch2_rel_on:'加 relation',epoch2_rel_off:'不加 relation'
 const valVariant=r=>r?.key==='val300'&&r.stage===2&&typeof r.tag==='string'&&Object.hasOwn(valVariants,r.tag)
 const valCondition=r=>valVariant(r)?valVariants[r.tag]:harnessName(r)
 const pendingLabel=r=>valWeVis(r)&&r.errors&&r.state==='checking'?'待补评':r.state==='checking'?'核验中':r.state==='partial'?'进行中':''
-const weightLabel=r=>free6Info(r)?'Checkpoint 196':valWeVis(r)?'WeVisForensics 4B':valVariant(r)?'Epoch 2 · Step 180':r.tag==='base'?'Qwen3.5-4B 基座':r.tag.startsWith('ckpt')?'Checkpoint '+r.tag.slice(4):r.tag.startsWith('base')?'起点 · Checkpoint '+r.tag.slice(4):'Epoch '+r.tag.slice(5)+(r.stage===2&&['epoch1','epoch2'].includes(r.tag)?' · Step '+90*Number(r.tag.slice(5)):'')
-const stageLabel=r=>valWeVis(r)?'外部模型':stageNames[r.stage]||'阶段 '+r.stage
+const weightLabel=r=>r.archiveId?r.weight:free6Info(r)?'Checkpoint 196':valWeVis(r)?'WeVisForensics 4B':valVariant(r)?'Epoch 2 · Step 180':r.tag==='base'?'Qwen3.5-4B 基座':r.tag.startsWith('ckpt')?'Checkpoint '+r.tag.slice(4):r.tag.startsWith('base')?'起点 · Checkpoint '+r.tag.slice(4):'Epoch '+r.tag.slice(5)+(r.stage===2&&['epoch1','epoch2'].includes(r.tag)?' · Step '+90*Number(r.tag.slice(5)):'')
+const stageLabel=r=>valWeVis(r)||r.stage===0&&r.weight?.startsWith('WeVisForensics')?'外部模型':r.stage===0?'其他评测':stageNames[r.stage]||'阶段 '+r.stage
 const seriesName=r=>[stageLabel(r),weightLabel(r),harnessName(r)].filter(Boolean).join(' · ')
 function weightHTML(r){
  const condition=harnessName(r),pending=pendingLabel(r)
  const detail=condition?'<em class="condition">'+esc(condition)+'</em>':''
  const status=pending?'<em class="in-progress">'+pending+' '+fmt(r.done)+' / '+fmt(r.total)+(valWeVis(r)&&r.errors?' · 工具错误 '+r.errors+' 条':'')+'</em>':''
- return '<span class="weight-name band'+Math.min(3,r.stage)+'"><span>'+stageLabel(r)+'</span><b>'+weightLabel(r)+detail+status+'</b></span>'
+ return '<span class="weight-name band'+Math.min(3,r.stage)+'"><span>'+stageLabel(r)+'</span><b>'+esc(weightLabel(r))+detail+status+'</b></span>'
 }
 const cn=n=>Number.isSafeInteger(n)&&n>=0
 function validModel(r){
@@ -469,7 +470,7 @@ function validRun(r){
  return r.key!=='mintvid'||Object.keys(groupNames).every(k=>validCounts(r.groups?.[k],benchSnapshot.mintvid.groups[k].base))
 }
 const metricValue=(c,i)=>[...indicators(c),50*(c.real_ok/c.real+c.fake_ok/c.fake),100*c.real_ok/c.real,100*(sizes(c)-c.miss)/sizes(c)][i]
-const modelOrder=r=>r.tag.startsWith('base')?0:r.tag.startsWith('ckpt')?1:2
+const modelOrder=r=>r.tag==='w2_start'?1.5:r.tag.startsWith('base')?0:r.tag.startsWith('ckpt')?1:2
 const variantOrder=r=>r.tag==='epoch2_rel_on'?1:r.tag==='epoch2_rel_off'?2:0
 // Keep free6 at the end of each comparison in run order (E0, E2). Other rows get -1.
 const free6Order=r=>free6Runs.indexOf(free6Info(r))
@@ -489,9 +490,51 @@ function scores(key='all'){
  }
  return [...rows.values()].sort(compareWeight)
 }
+// These immutable records already have complete native rows or dedicated free6 rows.
+const existingArchiveIds=new Set([
+ 'a51087341b78679e','3aa1a2c03512d109','12991daf54037ef3','3442498e4fe9cd0b','6ed1f8d8b0b66b9b',
+ '884b91b9507cf67d','cf745c7283946fd1','81b906a52dd3ba16','371c892f9a5203db','7482b83ee5ee92be',
+ '6fec8e7d60ea4652','858c6b8e0825e18d','ff55af30f337df5b','de1e6f28fef561e4','57febd9cf817c224',
+ ...free6Runs.map(x=>x.id),...Object.values(step180Harness).map(x=>x.id)
+])
+// Only join independent datasets when the public run IDs establish the same configuration.
+const w2Series={
+ '3944014faa53e0a5':['val300','w2_start','Checkpoint 196',27,102,94,2],
+ 'cbe036af082a807f':['val300','w2_round1','Epoch 1 · Step 90',29,100,100,2],
+ 'b110dd0412356a26':['val300','w2_round2','Epoch 2 · Step 180'],
+ '278aa9484fff8f9e':['dev200','w2_round2','Epoch 2 · Step 180'],
+ 'bed2e03901f145b4':['gbpp','w2_round2','Epoch 2 · Step 180'],
+ '06e5de1571197a12':['mintvid','w2_round2','Epoch 2 · Step 180']
+}
+function autoRows(key){
+ const extra=[]
+ for(const r of archiveRows(key)){
+  if(!knownKey(r.key)||existingArchiveIds.has(r.id))continue
+  const ref=benchSnapshot[r.key].full.base,c=r.full
+  if(c.real!==ref.real||c.fake!==ref.fake||!r.title.trim())continue
+  const spec=w2Series[r.id]
+  const w2=spec&&r.node==='node95'&&r.key===spec[0]
+  const matched=w2&&c.real_ok===spec[4]&&c.fake_ok===spec[5]&&c.miss===spec[6]
+  if(c.fp!=null&&(!cn(c.fp)||(matched&&spec[3]!==c.fp)))continue
+  const fp=matched?spec[3]:cn(c.fp)?c.fp:!c.miss?c.real-c.real_ok:null
+  if(fp!==null&&!validCounts({...c,fp},ref))continue
+  const parts=r.title.split(' · '),band={'阶段一':1,'阶段二':2,'阶段三':3,'阶段四':4}
+  const stage=Object.hasOwn(band,parts[0])?band[parts.shift()]:0
+  const weight=parts.shift()||r.title
+  const row={key:r.key,stage:w2?2:stage,tag:w2?spec[1]:'run_'+r.id,full:{...c,fp},archiveId:r.id,
+   weight:w2?spec[2]:weight,condition:w2?'W2 · 四工具':parts.join(' · '),w2:!!w2}
+  extra.push(row)
+ }
+ // Repeated trials stay distinct even when the publisher uses an identical title.
+ for(const row of extra){
+  if(extra.some(x=>x!==row&&x.key===row.key&&x.weight===row.weight&&x.condition===row.condition))
+   row.suffix=' · '+row.archiveId.slice(0,6)
+ }
+ return extra
+}
 // Group free6 by the Stage II harness. The original Stage I checkpoint remains a separate run.
 function completedRows(key='all'){
- const rows=scores(key)
+ const rows=scores(key).concat(autoRows(key)).sort(compareWeight)
  if(key!=='all'&&key!=='val300')return rows
  const archive=archiveRows('val300')
  for(const p of free6Runs){
@@ -542,7 +585,7 @@ function official(r,group,i){
 }
 const axisOrder=[3,0,1,2,4,5]
 let weightMetric=axisOrder[0]
-const percentBar=(v,r)=>'<div class="mini-bar band'+Math.min(3,r.stage)+'"><b>'+pc(v)+'</b>'+bar(v,100)+'</div>'
+const percentBar=(v,r)=>finite(v)?'<div class="mini-bar band'+Math.min(3,r.stage)+'"><b>'+pc(v)+'</b>'+bar(v,100)+'</div>':'<span class="empty-score" aria-label="缺少分项数据">—</span>'
 const formatAxis=i=>'<label class="metric-label">对比指标<select id="weightMetric" class="cmp-select">'+axisOrder.map(j=>'<option value="'+j+'"'+(j===i?' selected':'')+'>'+axes[j]+'</option>').join('')+'</select></label>'
 function waitingHTML(key){
  const alerts=[]
@@ -561,7 +604,7 @@ function waitingHTML(key){
  return alerts.join('')
 }
 function methods(key='all'){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次，W2 最多观察 6 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
 }
 function valMatched(external,pair){
  if(!external?.matched||(!external.state&&!external.archived))return ''
@@ -619,16 +662,16 @@ function overview(){
  const hdr=keys.map(k=>'<th scope="col"><button data-bench="'+k+'">'+datasets[k]+' <span aria-hidden="true">↗</span></button><small>'+fmt(sizes(benchSnapshot[k].full.base))+' 条</small></th>').join('')
  const rows=models.map(m=>(pendingLabel(m)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(m)+'</th>'+keys.map(k=>{
   const row=s.find(r=>mdlId(r)===mdlId(m)&&r.key===k)
-  return '<td>'+(row?'<button class="cell" data-bench="'+k+'" aria-label="'+seriesName(row)+' '+datasets[k]+' '+axes[i]+' '+pc(metricValue(row.full,i))+'">'+percentBar(metricValue(row.full,i),row)+'</button>':'<span class="empty-score" aria-label="暂无完整结果">—</span>')+'</td>'
+  return '<td>'+(row?'<button class="cell" data-bench="'+k+'" aria-label="'+esc(seriesName(row))+' '+datasets[k]+' '+axes[i]+' '+pc(metricValue(row.full,i))+'">'+percentBar(metricValue(row.full,i),row)+'</button>':'<span class="empty-score" aria-label="暂无完整结果">—</span>')+'</td>'
  }).join('')+'</tr>').join('')
  return '<section class="panel weight-panel">'+cmpHead('各评测集 · '+axes[i],countNote(s)+'　·　按阶段、权重和 harness 分行显示',formatAxis(i))+
  '<div class="cmp-scroll overview-grid" role="region" tabindex="0" aria-label="各权重跨评测集成绩"><table class="ct matrix"><thead><tr><th scope="col">评测阶段及权重</th>'+hdr+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
- '<p class="explain">横条范围为 0–100%。点击分数查看该评测集的全部指标。横线表示暂无完整结果。MintVid 此处按独立视频计分。</p>'+methods()+'</section>'
+ '<p class="explain">横条范围为 0–100%。点击分数查看该评测集的全部指标。横线表示暂无完整结果或缺少该指标。MintVid 此处按独立视频计分。</p>'+methods()+'</section>'
 }
 function localScores(key,d){
  const rows=comparisonRows(key),i=weightMetric,c=d.full.base
  const named=key==='mintvid'?'MintVid General':datasets[key]
- const selected=rows.map(r=>'<li class="rank-row band'+Math.min(3,r.stage)+(pendingLabel(r)?' partial':'')+'">'+weightHTML(r)+bar(metricValue(r.full,i),100)+'<strong>'+pc(metricValue(r.full,i))+'</strong></li>').join('')
+ const selected=rows.map(r=>'<li class="rank-row band'+Math.min(3,r.stage)+(pendingLabel(r)?' partial':'')+'">'+weightHTML(r)+(finite(metricValue(r.full,i))?bar(metricValue(r.full,i),100):'<span></span>')+'<strong>'+pc(metricValue(r.full,i))+'</strong></li>').join('')
  const fraction=(c,j)=>{
   const label=j===4?'real':j===1?'fake':''
   return key==='val300'&&label?'<small class="fraction">'+fmt(c[label+'_ok'])+' / '+fmt(c[label])+'</small>':''
@@ -637,15 +680,16 @@ function localScores(key,d){
  const explain=key==='val300'?'全量结果按同一批 259 条视频计分，工具错误和无判词均计错。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':key==='mintvid'?'上表按 1,897 条独立视频计分。下方另列六组等权成绩。':'使用项目去重清单，所有模型按相同视频逐条计分。'
  return '<section class="panel weight-panel">'+cmpHead(named+' · '+axes[i],sample(c)+'　·　'+countNote(rows),formatAxis(i))+
  '<ul class="rank-rows">'+selected+'</ul>'+cmpTable('各模型逐视频指标',['权重','判对 / 总数','准确率','平衡准确率','真片检出率','假片召回率','假片 F1','判词覆盖率','无判词'],table)+
- '<p class="explain">'+explain+'</p>'+methods(key)+'</section>'
+  '<p class="explain">'+explain+' 部分归档未区分未判样本的真实类别，无法确定误报数时，假片 F1 显示为 —。</p>'+methods(key)+'</section>'
 }
 function baselinePanel(key,d){
  const vals=completedRows(key)
  const rows=vals.filter(r=>!r.tag.startsWith('base')).map(r=>{
-  const ref=vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
+  if(r.archiveId&&(!r.w2||r.tag==='w2_start'||key!=='val300'))return ''
+  const ref=r.w2?vals.find(x=>x.tag==='w2_start'):vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
   if(!ref)return ''
   const idx=key==='val300'?3:0,v=official(r,'all',idx),b=official(ref,'all',idx)
-  return '<div class="pair-item"><div class="row">'+weightHTML(r)+change(v-b)+'</div><div class="cmp-big"><strong>'+pc(v)+'</strong></div><div class="cmp-note">对比 '+weightLabel(ref)+'　'+pc(b)+'</div></div>'
+  return '<div class="pair-item"><div class="row">'+weightHTML(r)+change(v-b)+'</div><div class="cmp-big"><strong>'+pc(v)+'</strong></div><div class="cmp-note">对比 '+esc(r.w2?'Checkpoint 196 · W2 · 四工具':weightLabel(ref))+'　'+pc(b)+'</div></div>'
  }).join('')
  const title=d.groups?'MintVid General · 六组等权准确率':key==='val300'?'同阶段对照 · 平衡准确率':'同阶段对照 · 逐视频准确率'
  return '<section class="panel">'+cmpHead(title,d.groups?'按生成器复用真片，3,189 次计分，各组权重相同。':key==='val300'?'与同阶段起点比较。free6 沿用起点权重。':'与同阶段的基座或起始权重比较。')+rows+(d.paired?scope(pairText(d.paired,'基座')):'')+'</section>'
