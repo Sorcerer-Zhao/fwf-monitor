@@ -136,6 +136,8 @@
 .mini-bar .meter,.recheck .meter{height:6px;margin-top:7px}
 #compare .mini-bar .meter i,#compare .rank-row .meter i{background:var(--tone)}
 .rank-rows{padding:8px 0 20px;display:grid;gap:16px;list-style:none;margin:0}
+.rank-group{font-size:12px;font-weight:650;color:var(--dim);padding-top:6px;border-top:1px solid var(--line)}.rank-group:first-child{border-top:0;padding-top:0}
+.ct tr.group-row th{text-align:left;font-size:12px;color:var(--dim);font-weight:650;padding-top:14px}
 .rank-row{display:grid;align-items:center;grid-template-columns:248px minmax(0,1fr) 70px;gap:14px}
 .rank-row .meter{height:11px;margin:0;background:#eef3f6}
 .rank-row strong{font-size:15px;font-weight:650;color:var(--tone);text-align:right}
@@ -504,8 +506,27 @@ const w2Series={
  'b110dd0412356a26':['val300','w2_round2','Epoch 2 · Step 180'],
  '278aa9484fff8f9e':['dev200','w2_round2','Epoch 2 · Step 180'],
  'bed2e03901f145b4':['gbpp','w2_round2','Epoch 2 · Step 180'],
- '06e5de1571197a12':['mintvid','w2_round2','Epoch 2 · Step 180']
+ '06e5de1571197a12':['mintvid','w2_round2','Epoch 2 · Step 180'],
+ '49c829ab5099c2be':['mintvid','w2_round2','Epoch 2 · Step 180'],
+ 'ba13173c739d29ba':['val300','w2raw_round2','Epoch 2 · Step 180'],
+ 'da95e8373cde5438':['dev200','w2raw_round2','Epoch 2 · Step 180'],
+ '5a024ab2192ee5ba':['mintvid','w2raw_round2','Epoch 2 · Step 180']
 }
+const w2Conditions={w2raw_round2:'原始轨迹 · W2 · 四工具'}
+// 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
+// trajectories. Small harness variants go to a separate table; three runs are not shown.
+const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h4',name:'四工具 · W2 提示'},{id:'ext',name:'外部参照'}]
+const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','wevis4b']
+function rowGroup(r){
+ if(['epoch2_rel_on','epoch2_rel_off','ckpt196_free6_e2'].includes(r.tag)||r.archiveId==='869a9cb397bbc0bd')return 'hidden'
+ if(stageLabel(r)==='外部模型')return 'ext'
+ if(r.stage===1&&['base','ckpt100','ckpt196'].includes(r.tag))return 'h1'
+ if(r.stage===2&&['base196','epoch1','epoch2'].includes(r.tag))return 'h8'
+ return r.w2?'h4':'other'
+}
+const byMain=(a,b)=>mainOrder.indexOf(a.tag)-mainOrder.indexOf(b.tag)
+const mainRows=rows=>mainGroups.map(g=>[g,rows.filter(r=>rowGroup(r)===g.id).sort(byMain)]).filter(([,a])=>a.length)
+const otherRows=rows=>rows.filter(r=>rowGroup(r)==='other')
 function autoRows(key){
  const extra=[]
  for(const r of archiveRows(key)){
@@ -513,7 +534,7 @@ function autoRows(key){
   const ref=benchSnapshot[r.key].full.base,c=r.full
   if(c.real!==ref.real||c.fake!==ref.fake||!r.title.trim())continue
   const spec=w2Series[r.id]
-  const w2=spec&&r.node==='node95'&&r.key===spec[0]
+  const w2=spec&&['node95','cluster'].includes(r.node)&&r.key===spec[0]
   const matched=w2&&c.real_ok===spec[4]&&c.fake_ok===spec[5]&&c.miss===spec[6]
   if(c.fp!=null&&(!cn(c.fp)||(matched&&spec[3]!==c.fp)))continue
   const fp=matched?spec[3]:cn(c.fp)?c.fp:!c.miss?c.real-c.real_ok:null
@@ -521,8 +542,9 @@ function autoRows(key){
   const parts=r.title.split(' · '),band={'阶段一':1,'阶段二':2,'阶段三':3,'阶段四':4}
   const stage=Object.hasOwn(band,parts[0])?band[parts.shift()]:0
   const weight=parts.shift()||r.title
-  const row={key:r.key,stage:w2?2:stage,tag:w2?spec[1]:'run_'+r.id,full:{...c,fp},archiveId:r.id,
-   weight:w2?spec[2]:weight,condition:w2?'W2 · 四工具':parts.join(' · '),w2:!!w2}
+  const wevis=!w2&&stage===0&&weight==='WeVisForensics 4B'
+  const row={key:r.key,stage:w2?2:stage,tag:w2?spec[1]:wevis?'wevis4b':'run_'+r.id,full:{...c,fp},archiveId:r.id,
+   weight:w2?spec[2]:weight,condition:w2?w2Conditions[spec[1]]||'W2 · 四工具':parts.join(' · '),w2:!!w2}
   extra.push(row)
  }
  // Repeated trials stay distinct even when the publisher uses an identical title.
@@ -657,33 +679,39 @@ function valRelationTable(key){
   '<p class="explain">首行差值为加 relation 减去不加 relation。关闭工具时也调整了相应提示词。无判词计错。'+detail+'</p></section>'
 }
 function overview(){
- const s=comparisonRows(),keys=Object.keys(datasets),i=weightMetric
+ const s=comparisonRows().filter(r=>rowGroup(r)!=='hidden'),keys=Object.keys(datasets),i=weightMetric
  const models=[...new Map(s.map(r=>[mdlId(r),r])).values()]
+ const head='<tr class="group-row"><th scope="rowgroup" colspan="'+(keys.length+1)+'">'
  const hdr=keys.map(k=>'<th scope="col"><button data-bench="'+k+'">'+datasets[k]+' <span aria-hidden="true">↗</span></button><small>'+fmt(sizes(benchSnapshot[k].full.base))+' 条</small></th>').join('')
- const rows=models.map(m=>(pendingLabel(m)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(m)+'</th>'+keys.map(k=>{
+ const line=m=>(pendingLabel(m)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(m)+'</th>'+keys.map(k=>{
   const row=s.find(r=>mdlId(r)===mdlId(m)&&r.key===k)
   return '<td>'+(row?'<button class="cell" data-bench="'+k+'" aria-label="'+esc(seriesName(row))+' '+datasets[k]+' '+axes[i]+' '+pc(metricValue(row.full,i))+'">'+percentBar(metricValue(row.full,i),row)+'</button>':'<span class="empty-score" aria-label="暂无完整结果">—</span>')+'</td>'
- }).join('')+'</tr>').join('')
- return '<section class="panel weight-panel">'+cmpHead('各评测集 · '+axes[i],countNote(s)+'　·　按阶段、权重和 harness 分行显示',formatAxis(i))+
- '<div class="cmp-scroll overview-grid" role="region" tabindex="0" aria-label="各权重跨评测集成绩"><table class="ct matrix"><thead><tr><th scope="col">评测阶段及权重</th>'+hdr+'</tr></thead><tbody>'+rows+'</tbody></table></div>'+
- '<p class="explain">横条范围为 0–100%。点击分数查看该评测集的全部指标。横线表示暂无完整结果或缺少该指标。MintVid 此处按独立视频计分。</p>'+methods()+'</section>'
+ }).join('')+'</tr>'
+ const rows=mainRows(models).map(([g,a])=>head+g.name+'</th></tr>'+a.map(line).join('')).join('')
+ const table=(label,body)=>'<div class="cmp-scroll overview-grid" role="region" tabindex="0" aria-label="'+label+'"><table class="ct matrix"><thead><tr><th scope="col">'+label+'</th>'+hdr+'</tr></thead><tbody>'+body+'</tbody></table></div>'
+ const other=otherRows(models)
+ return '<section class="panel weight-panel">'+cmpHead('各评测集 · '+axes[i],countNote(s),formatAxis(i))+table('训练权重',rows)+methods()+'</section>'+
+  (other.length?'<section class="panel">'+cmpHead('其他 harness','')+table('权重与 harness',other.map(line).join(''))+'</section>':'')
 }
 function localScores(key,d){
- const rows=comparisonRows(key),i=weightMetric,c=d.full.base
+ const all=comparisonRows(key).filter(r=>rowGroup(r)!=='hidden'),groups=mainRows(all),rows=groups.flatMap(([,a])=>a),i=weightMetric,c=d.full.base
  const named=key==='mintvid'?'MintVid General':datasets[key]
- const selected=rows.map(r=>'<li class="rank-row band'+Math.min(3,r.stage)+(pendingLabel(r)?' partial':'')+'">'+weightHTML(r)+(finite(metricValue(r.full,i))?bar(metricValue(r.full,i),100):'<span></span>')+'<strong>'+pc(metricValue(r.full,i))+'</strong></li>').join('')
+ const rank=r=>'<li class="rank-row band'+Math.min(3,r.stage)+(pendingLabel(r)?' partial':'')+'">'+weightHTML(r)+(finite(metricValue(r.full,i))?bar(metricValue(r.full,i),100):'<span></span>')+'<strong>'+pc(metricValue(r.full,i))+'</strong></li>'
+ const selected=groups.map(([g,a])=>'<li class="rank-group">'+g.name+'</li>'+a.map(rank).join('')).join('')
  const fraction=(c,j)=>{
   const label=j===4?'real':j===1?'fake':''
   return key==='val300'&&label?'<small class="fraction">'+fmt(c[label+'_ok'])+' / '+fmt(c[label])+'</small>':''
  }
- const table=rows.map(r=>(pendingLabel(r)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+fraction(r.full,j)+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>').join('')
- const explain=key==='val300'?'全量结果按同一批 259 条视频计分，工具错误和无判词均计错。':key==='dev200'?'开发集仅用于诊断，不计入公开测试成绩。':key==='mintvid'?'上表按 1,897 条独立视频计分。下方另列六组等权成绩。':'使用项目去重清单，所有模型按相同视频逐条计分。'
+ const tr=r=>(pendingLabel(r)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+fraction(r.full,j)+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>'
+ const table=groups.map(([g,a])=>'<tr class="group-row"><th scope="rowgroup" colspan="10">'+g.name+'</th></tr>'+a.map(tr).join('')).join('')
+ const other=otherRows(all)
+ const cols=['权重','判对 / 总数','准确率','平衡准确率','真片检出率','假片召回率','假片 F1','判词覆盖率','无判词']
  return '<section class="panel weight-panel">'+cmpHead(named+' · '+axes[i],sample(c)+'　·　'+countNote(rows),formatAxis(i))+
- '<ul class="rank-rows">'+selected+'</ul>'+cmpTable('各模型逐视频指标',['权重','判对 / 总数','准确率','平衡准确率','真片检出率','假片召回率','假片 F1','判词覆盖率','无判词'],table)+
-  '<p class="explain">'+explain+' 部分归档未区分未判样本的真实类别，无法确定误报数时，假片 F1 显示为 —。</p>'+methods(key)+'</section>'
+ '<ul class="rank-rows">'+selected+'</ul>'+cmpTable('各模型逐视频指标',cols,table)+methods(key)+'</section>'+
+  (other.length?'<section class="panel">'+cmpHead('其他 harness','')+cmpTable('其他 harness',cols,other.map(tr).join(''))+'</section>':'')
 }
 function baselinePanel(key,d){
- const vals=completedRows(key)
+ const vals=completedRows(key).filter(r=>rowGroup(r)!=='hidden'&&!(r.stage===2&&rowGroup(r)==='other'))
  const rows=vals.filter(r=>!r.tag.startsWith('base')).map(r=>{
   if(r.archiveId&&(!r.w2||r.tag==='w2_start'||key!=='val300'))return ''
   const ref=r.w2?vals.find(x=>x.tag==='w2_start'):vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
@@ -696,7 +724,7 @@ function baselinePanel(key,d){
 }
 function sharedScores(d,i){
  if(!d.shared){
-  const list=completedRows(d===benchSnapshot.val300?'val300':'dev200')
+  const list=mainRows(completedRows(d===benchSnapshot.val300?'val300':'dev200')).flatMap(([,a])=>a)
   return '<section class="panel">'+cmpHead('判词覆盖率','有明确判词的视频占比')+'<div class="cmp-bars">'+list.map(r=>'<div class="cmp-bar band'+Math.min(r.stage,3)+'"><div class="row">'+weightHTML(r)+'<b>'+pc(metricValue(r.full,5))+'</b></div>'+bar(sizes(r.full)-r.full.miss,sizes(r.full))+'</div>').join('')+'</div></section>'
  }
  const c=d.shared.ckpt196,w=d.shared.wevis
@@ -771,7 +799,7 @@ function compareHTML(key,i,group){
  const nav='<div class="bench-nav"><div class="filters" aria-label="选择评测集">'+tabs+'</div><button data-tab="history" data-eval-list="true" class="cmp-cta">查看评测记录 →</button></div>'
  const controls=d?.shared?'<div class="bench-nav"><h2>分项与参考对比</h2><label class="metric-label">参考图指标<select id="cmpMetric" class="cmp-select">'+choices+'</select></label></div>':''
  const chart=all?overview():localScores(key,d)
- const records=all?archiveHTML(key)+valRelationTable(key):valRelationTable(key)+archiveHTML(key)
+ const records=archiveHTML(key)
  const details=all?'':controls+'<div class="cmp-grid">'+baselinePanel(key,d)+sharedScores(d,i)+'</div>'+byGenerator(d,i)+paperScores(d,i,group)
  return nav+chart+waitingHTML(key)+records+details+'<div class="cmp-note">数据来自项目评测记录，完成核验后自动更新。<a href="https://github.com/Sorcerer-Zhao/fwf-monitor/blob/main/comparison.md" target="_blank" rel="noopener noreferrer">查看早期快照 ↗</a></div>'
 }
