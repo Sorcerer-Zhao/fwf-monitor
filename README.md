@@ -1,11 +1,11 @@
 # FWF 监控
 
-更新于 2026-12-22 12:47（美东时间）
+更新于 2026-12-22 12:49（美东时间）
 
 ## 进行中
 
-- MintVid · 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具：224/1897
-- MintVid · 阶段二 · Checkpoint 196 · free6 · 四工具：1827/1897
+- MintVid · 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具：300/1897
+- MintVid · 阶段二 · Checkpoint 196 · free6 · 四工具：1841/1897
 
 ## 已归档评测
 
