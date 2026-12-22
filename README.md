@@ -1,11 +1,11 @@
 # FWF 监控
 
-更新于 2026-12-22 09:46（美东时间）
+更新于 2026-12-22 09:48（美东时间）
 
 ## 进行中
 
-- 阶段二 · 连贯轨迹 · Checkpoint 196 · 两轮训练：50/200
-- RA-Bench-HumanProof · 阶段二 · Checkpoint 196 · free6 · 四工具：429/784
+- 阶段二 · 连贯轨迹 · Checkpoint 196 · 两轮训练：54/200
+- RA-Bench-HumanProof · 阶段二 · Checkpoint 196 · free6 · 四工具：456/784
 
 ## 已归档评测
 
