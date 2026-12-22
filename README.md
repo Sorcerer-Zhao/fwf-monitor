@@ -1,11 +1,11 @@
 # FWF 监控
 
-更新于 2026-12-22 12:39（美东时间）
+更新于 2026-12-22 12:41（美东时间）
 
 ## 进行中
 
-- RA-Bench-HumanProof · 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具：782/784
-- MintVid · 阶段二 · Checkpoint 196 · free6 · 四工具：1769/1897
+- MintVid · 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具：12/1897
+- MintVid · 阶段二 · Checkpoint 196 · free6 · 四工具：1783/1897
 
 ## 已归档评测
 
@@ -16,6 +16,7 @@
 | Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 3 | 71/80 | 62/120 |
 | Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 2 | 70/80 | 56/120 |
 | Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 1 | 71/80 | 51/120 |
+| RA-Bench-HumanProof | 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具 | 261/354 | 121/430 |
 | Dev 200 | 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具 · 复测 3 | 63/80 | 61/120 |
 | Dev 200 | 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具 · 复测 2 | 68/80 | 58/120 |
 | Dev 200 | 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具 · 复测 1 | 64/80 | 60/120 |
