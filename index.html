@@ -391,7 +391,9 @@ function hist(rows,prefix){
 // No paths, individual video identifiers, outputs or prompts in these totals.
 const benchSnapshot={"gbpp":{"full":{"ckpt196":{"real":972,"fake":999,"real_ok":828,"fake_ok":726,"fp":137,"miss":32},"base":{"real":972,"fake":999,"real_ok":456,"fake_ok":405,"fp":297,"miss":429}},"paired":[840,147],"shared":{"ckpt196":{"real":25,"fake":25,"real_ok":20,"fake_ok":18,"fp":5,"miss":0},"base":{"real":25,"fake":25,"real_ok":11,"fake_ok":9,"fp":8,"miss":10},"wevis":{"real":25,"fake":25,"real_ok":25,"fake_ok":25,"fp":0,"miss":0}},"vsWevis":[0,12]},"mintvid":{"full":{"ckpt196":{"real":287,"fake":1610,"real_ok":245,"fake_ok":761,"fp":39,"miss":39},"base":{"real":287,"fake":1610,"real_ok":125,"fake_ok":581,"fp":95,"miss":498}},"paired":[592,292],"groups":{"hailuo":{"ckpt196":{"real":144,"fake":146,"real_ok":121,"fake_ok":58,"fp":23,"miss":5},"base":{"real":144,"fake":146,"real_ok":62,"fake_ok":48,"fp":47,"miss":79}},"jimeng":{"ckpt196":{"real":287,"fake":321,"real_ok":245,"fake_ok":110,"fp":39,"miss":6},"base":{"real":287,"fake":321,"real_ok":125,"fake_ok":102,"fp":95,"miss":147}},"kling":{"ckpt196":{"real":287,"fake":322,"real_ok":245,"fake_ok":150,"fp":39,"miss":13},"base":{"real":287,"fake":322,"real_ok":125,"fake_ok":122,"fp":95,"miss":149}},"seedance":{"ckpt196":{"real":287,"fake":203,"real_ok":245,"fake_ok":116,"fp":39,"miss":7},"base":{"real":287,"fake":203,"real_ok":125,"fake_ok":64,"fp":95,"miss":138}},"sora2":{"ckpt196":{"real":287,"fake":296,"real_ok":245,"fake_ok":141,"fp":39,"miss":11},"base":{"real":287,"fake":296,"real_ok":125,"fake_ok":126,"fp":95,"miss":138}},"wan25":{"ckpt196":{"real":287,"fake":322,"real_ok":245,"fake_ok":186,"fp":39,"miss":9},"base":{"real":287,"fake":322,"real_ok":125,"fake_ok":119,"fp":95,"miss":150}}},"shared":{"ckpt196":{"real":19,"fake":30,"real_ok":18,"fake_ok":13,"fp":1,"miss":0},"base":{"real":19,"fake":30,"real_ok":12,"fake_ok":12,"fp":3,"miss":12},"wevis":{"real":19,"fake":30,"real_ok":19,"fake_ok":19,"fp":0,"miss":0}},"vsWevis":[3,10]},"dev200":{"full":{"ckpt196":{"real":80,"fake":120,"real_ok":71,"fake_ok":53,"fp":8,"miss":5},"base":{"real":80,"fake":120,"real_ok":34,"fake_ok":44,"fp":27,"miss":51}},"paired":[69,23]},"val300":{"full":{"ckpt196":{"real":130,"fake":129,"real_ok":104,"fake_ok":87,"fp":23,"miss":5},"base":{"real":130,"fake":129,"real_ok":46,"fake_ok":65,"fp":52,"miss":63},"ckpt100":{"real":130,"fake":129,"real_ok":80,"fake_ok":91,"fp":47,"miss":6}},"paired":[102,22]}}
 const paperMetrics={"WeVisForensics-DTPO":[[97.5,88.9,82.9,89.6,98.6,82.4,85.6],[97.2,77.4,67,79.9,96.6,64.6,72.1],[97.4,87.3,80.2,88.9,98.2,78.5,83.8]],"WeVisForensics-SFT":[[94.2,83.8,77.9,82.1,95.6,75.9,82.5],[96.9,68.5,59.5,67.6,92.6,53.9,68.4],[95.8,81,74,80.1,95.2,69.4,80.7]],"VideoVeritas":[[91.4,85.8,80.8,86,86.6,67.6,86.3],[94.9,78.1,68.4,78.6,75.7,41.1,79.3],[91.7,84.4,78.6,85.4,82,55.8,85.8]],"BusterX++":[[79.6,70.4,71.7,82.3,71.8,58.7,87.3],[68.8,45.6,47.3,73.9,47.8,13,86.2],[77.1,55.6,57.2,77.1,57.7,19.8,84.5]],"ARGUS":[[78.9,61.8,56.5,65.1,67.6,56.1,73.5],[72.5,40.4,30.5,47.2,42.9,27.6,63.5],[77.4,51.1,42.1,58.4,51.6,38.5,71.3]],"Skyra-RL":[[55.7,51.7,51.7,53.5,63.4,50.6,59.6],[11.7,2.7,6.9,10.8,9.9,1,22.3],[20.9,5.3,12.8,19.4,17.9,2,36.4]],"Qwen3.5-4B":[[73.2,63.5,56.5,65.1,73.8,57,73.2],[57.4,34.9,24.3,41,48.3,22.6,56.7],[68.2,48.6,36.6,55,59.8,34.3,68.7]],"Qwen3.5-397B":[[66.7,54.7,52,55.8,63,51.4,63.4],[38.7,19.2,17.4,25,24.6,13.5,39.6],[53.7,29.5,27.3,37,35,21.6,52.9]],"Gemini-3.1-Pro":[[54.3,55.1,54.4,54.6,45.3,48.6,54.9],[99,97.3,96,96,97.5,87.5,96.6],[68.4,68.1,68.5,68.7,59,62.9,69]]}
-const datasets={gbpp:'GB++',mintvid:'MintVid',dev200:'Dev 200',val300:'Val 300'}
+// RA-Bench-HumanProof has no earlier project scores. Only its list size is fixed here.
+benchSnapshot.ra={sizeOnly:true,full:{base:{real:354,fake:430}}}
+const datasets={gbpp:'GB++',mintvid:'MintVid',ra:'RA-Bench',dev200:'Dev 200',val300:'Val 300'}
 const versions={ckpt196:'FWF · 196',ckpt100:'FWF · 100',base:'Qwen3.5-4B 基座',wevis:'WeVisForensics'}
 const groupNames={hailuo:'Hailuo 2.3',jimeng:'即梦 3.0 Pro',kling:'Kling 2.5 Turbo',seedance:'Seedance 1.0 Pro',sora2:'Sora 2',wan25:'Wan 2.5'}
 const metrics=['准确率','假片召回','假片 F1']
@@ -409,7 +411,7 @@ const cmpHead=(name,note,extra='')=>'<div class="cmp-head"><div><h2>'+esc(name)+
 let bench='all',refGroup='all',cmpMetric=0
 const axes=['逐视频准确率','假片召回率','假片 F1','平衡准确率','真片检出率','判词覆盖率']
 const stageNames={1:'阶段一',2:'阶段二',3:'阶段三',4:'阶段四'}
-const getKey=t=>String(t.title||'').startsWith('Val300 · ')?'val300':Object.keys(datasets).find(k=>String(t.title||'').split(' · ').some(x=>x===datasets[k]||x.startsWith(datasets[k]+' ')))
+const getKey=t=>String(t.title||'').startsWith('Val300 · ')?'val300':Object.keys(datasets).find(k=>String(t.title||'').split(' · ').some(x=>x===datasets[k]||x.startsWith(datasets[k]+' ')||(k==='ra'&&x==='RA-Bench-HumanProof')))
 const knownKey=k=>Object.hasOwn(datasets,k)
 const mdlId=r=>r.stage+'-'+r.tag
 const valWeVis=r=>r?.key==='val300'&&r.stage===0&&r.tag==='wevis4b'
@@ -477,7 +479,7 @@ const variantOrder=r=>r.tag==='epoch2_rel_on'?1:r.tag==='epoch2_rel_off'?2:0
 // Keep free6 at the end of each comparison in run order (E0, E2). Other rows get -1.
 const free6Order=r=>free6Runs.indexOf(free6Info(r))
 const compareWeight=(a,b)=>free6Order(a)-free6Order(b)||a.stage-b.stage||modelOrder(a)-modelOrder(b)||variantOrder(a)-variantOrder(b)||a.tag.localeCompare(b.tag,'en',{numeric:true})
-const defaultScores=Object.entries(benchSnapshot).flatMap(([key,d])=>Object.entries(d.full).map(([tag,full])=>({key,stage:1,tag,full,groups:d.groups&&Object.fromEntries(Object.entries(d.groups).map(([k,v])=>[k,v[tag]]))})))
+const defaultScores=Object.entries(benchSnapshot).filter(([,d])=>!d.sizeOnly).flatMap(([key,d])=>Object.entries(d.full).map(([tag,full])=>({key,stage:1,tag,full,groups:d.groups&&Object.fromEntries(Object.entries(d.groups).map(([k,v])=>[k,v[tag]]))})))
 defaultScores.push({key:'val300',stage:2,tag:'base196',full:{real:130,fake:129,real_ok:86,fake_ok:95,fp:31,miss:21}})
 // Verified final counts from live summary af68bb5ac445. Live and pending rows take priority.
 const valSnapshot=[{"stage":2,"key":"val300","tag":"epoch1","full":{"real":130,"fake":129,"real_ok":94,"fake_ok":80,"fp":27,"miss":18}},{"stage":2,"key":"val300","tag":"epoch2","full":{"real":130,"fake":129,"real_ok":99,"fake_ok":91,"fp":24,"miss":17}},{"key":"val300","stage":2,"tag":"epoch2_rel_on","full":{"real":130,"fake":129,"real_ok":102,"fake_ok":101,"fp":27,"miss":2}},{"key":"val300","stage":2,"tag":"epoch2_rel_off","full":{"real":130,"fake":129,"real_ok":102,"fake_ok":96,"fp":27,"miss":2}}]
@@ -512,25 +514,59 @@ const w2Series={
  'da95e8373cde5438':['dev200','w2raw_round2','Epoch 2 · Step 180'],
  '5a024ab2192ee5ba':['mintvid','w2raw_round2','Epoch 2 · Step 180']
 }
+// W2.3 teacher round, registered by run ID. The three fixed Dev 200 repeats are pooled into one row.
+const w23Series={
+ '6a177b2a0e62a2e0':['dev200','w23_start','Checkpoint 196'],
+ '7281feaf47e1c211':['dev200','w23_start','Checkpoint 196'],
+ 'f6e54ed2cd87b0f6':['dev200','w23_start','Checkpoint 196'],
+ '9ef8cb8be85b9e79':['ra','w23_start','Checkpoint 196'],
+ 'b3c3d766b3be8281':['mintvid','w23_start','Checkpoint 196'],
+ 'fb02ea13027d047e':['dev200','w23_round1','Epoch 1 · Step 74'],
+ '5c6fc7c1f45b6aa8':['dev200','w23_round1','Epoch 1 · Step 74'],
+ '2b16244e2e802551':['dev200','w23_round1','Epoch 1 · Step 74'],
+ '3d1202944827b147':['ra','w23_round1','Epoch 1 · Step 74'],
+ '41b6e05496afdbad':['dev200','w23_round2','Epoch 2 · Step 148'],
+ 'cdafbe582f4c0372':['dev200','w23_round2','Epoch 2 · Step 148'],
+ 'e6ee86b24227859e':['dev200','w23_round2','Epoch 2 · Step 148'],
+ 'aba5110e9f7f8a98':['ra','w23_round2','Epoch 2 · Step 148'],
+ '1c725cab21948da9':['mintvid','w23_round2','Epoch 2 · Step 148']
+}
 const w2Conditions={w2raw_round2:'原始轨迹 · W2 · 四工具'}
 // 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
 // trajectories. Small harness variants go to a separate table; three runs are not shown.
-const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h4',name:'四工具 · W2 提示'},{id:'ext',name:'外部参照'}]
-const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','wevis4b']
+const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h4',name:'四工具 · W2 提示'},{id:'h23',name:'四工具 · W2.3 提示'},{id:'ext',name:'外部参照'}]
+const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','wevis4b']
 function rowGroup(r){
  if(['epoch2_rel_on','epoch2_rel_off','ckpt196_free6_e2'].includes(r.tag)||r.archiveId==='869a9cb397bbc0bd')return 'hidden'
  if(stageLabel(r)==='外部模型')return 'ext'
  if(r.stage===1&&['base','ckpt100','ckpt196'].includes(r.tag))return 'h1'
  if(r.stage===2&&['base196','epoch1','epoch2'].includes(r.tag))return 'h8'
- return r.w2?'h4':'other'
+ return r.w23?'h23':r.w2?'h4':'other'
 }
 const byMain=(a,b)=>mainOrder.indexOf(a.tag)-mainOrder.indexOf(b.tag)
 const mainRows=rows=>mainGroups.map(g=>[g,rows.filter(r=>rowGroup(r)===g.id).sort(byMain)]).filter(([,a])=>a.length)
 const otherRows=rows=>rows.filter(r=>rowGroup(r)==='other')
+function w23Rows(key){
+ const groups=new Map()
+ for(const r of archiveRows(key)){
+  const spec=Object.hasOwn(w23Series,r.id)&&w23Series[r.id],ref=benchSnapshot[r.key]?.full.base
+  if(!spec||r.node!=='node95'||r.key!==spec[0]||r.full.real!==ref.real||r.full.fake!==ref.fake)continue
+  const id=spec[0]+spec[1]
+  groups.set(id,[...(groups.get(id)||[]),r])
+ }
+ return [...groups.values()].filter(a=>a.length===(a[0].key==='dev200'?3:1)).map(a=>{
+  const [k,tag,weight]=w23Series[a[0].id],full={fp:0}
+  for(const x of ['real','fake','real_ok','fake_ok','miss'])full[x]=a.reduce((n,r)=>n+r.full[x],0)
+  full.fp=full.miss?null:full.real-full.real_ok
+  return {key:k,stage:2,tag,full,archiveId:a[0].id,weight,condition:'W2.3 · 四工具',w2:false,w23:true,trials:a.length}
+ })
+}
 function autoRows(key){
- const extra=[]
+ const extra=w23Rows(key),joined=new Set(extra.map(r=>r.key+r.tag))
  for(const r of archiveRows(key)){
   if(!knownKey(r.key)||existingArchiveIds.has(r.id))continue
+  const own=Object.hasOwn(w23Series,r.id)&&w23Series[r.id]
+  if(own&&(joined.has(own[0]+own[1])||own[0]==='dev200'))continue
   const ref=benchSnapshot[r.key].full.base,c=r.full
   if(c.real!==ref.real||c.fake!==ref.fake||!r.title.trim())continue
   const spec=w2Series[r.id]
@@ -626,7 +662,7 @@ function waitingHTML(key){
  return alerts.join('')
 }
 function methods(key='all'){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次，W2 最多观察 6 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。</p></details>'
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次，W2 最多观察 6 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。W2.3 一组的 Dev 200 为三个固定种子的合计。</p></details>'
 }
 function valMatched(external,pair){
  if(!external?.matched||(!external.state&&!external.archived))return ''
@@ -695,14 +731,14 @@ function overview(){
 }
 function localScores(key,d){
  const all=comparisonRows(key).filter(r=>rowGroup(r)!=='hidden'),groups=mainRows(all),rows=groups.flatMap(([,a])=>a),i=weightMetric,c=d.full.base
- const named=key==='mintvid'?'MintVid General':datasets[key]
+ const named=key==='mintvid'?'MintVid General':key==='ra'?'RA-Bench-HumanProof':datasets[key]
  const rank=r=>'<li class="rank-row band'+Math.min(3,r.stage)+(pendingLabel(r)?' partial':'')+'">'+weightHTML(r)+(finite(metricValue(r.full,i))?bar(metricValue(r.full,i),100):'<span></span>')+'<strong>'+pc(metricValue(r.full,i))+'</strong></li>'
  const selected=groups.map(([g,a])=>'<li class="rank-group">'+g.name+'</li>'+a.map(rank).join('')).join('')
  const fraction=(c,j)=>{
   const label=j===4?'real':j===1?'fake':''
   return key==='val300'&&label?'<small class="fraction">'+fmt(c[label+'_ok'])+' / '+fmt(c[label])+'</small>':''
  }
- const tr=r=>(pendingLabel(r)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+fraction(r.full,j)+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>'
+ const tr=r=>(pendingLabel(r)?'<tr class="partial">':'<tr>')+'<th scope="row">'+weightHTML(r)+'</th><td>'+fmt(correct(r.full))+' / '+fmt(sizes(r.full))+(r.trials>1?'<small class="fraction">三次合计</small>':'')+'</td>'+[0,3,4,1,2,5].map(j=>'<td'+(j===i?' class="chosen"':'')+'>'+pc(metricValue(r.full,j))+fraction(r.full,j)+'</td>').join('')+'<td>'+fmt(r.full.miss)+'</td></tr>'
  const table=groups.map(([g,a])=>'<tr class="group-row"><th scope="rowgroup" colspan="10">'+g.name+'</th></tr>'+a.map(tr).join('')).join('')
  const other=otherRows(all)
  const cols=['权重','判对 / 总数','准确率','平衡准确率','真片检出率','假片召回率','假片 F1','判词覆盖率','无判词']
@@ -713,18 +749,20 @@ function localScores(key,d){
 function baselinePanel(key,d){
  const vals=completedRows(key).filter(r=>rowGroup(r)!=='hidden'&&!(r.stage===2&&rowGroup(r)==='other'))
  const rows=vals.filter(r=>!r.tag.startsWith('base')).map(r=>{
-  if(r.archiveId&&(!r.w2||r.tag==='w2_start'||key!=='val300'))return ''
-  const ref=r.w2?vals.find(x=>x.tag==='w2_start'):vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
+  if(r.tag==='w23_start'||r.archiveId&&!r.w23&&(!r.w2||r.tag==='w2_start'||key!=='val300'))return ''
+  const ref=r.w23?vals.find(x=>x.tag==='w23_start'):r.w2?vals.find(x=>x.tag==='w2_start'):vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
   if(!ref)return ''
   const idx=key==='val300'?3:0,v=official(r,'all',idx),b=official(ref,'all',idx)
-  return '<div class="pair-item"><div class="row">'+weightHTML(r)+change(v-b)+'</div><div class="cmp-big"><strong>'+pc(v)+'</strong></div><div class="cmp-note">对比 '+esc(r.w2?'Checkpoint 196 · W2 · 四工具':weightLabel(ref))+'　'+pc(b)+'</div></div>'
+  return '<div class="pair-item"><div class="row">'+weightHTML(r)+change(v-b)+'</div><div class="cmp-big"><strong>'+pc(v)+'</strong></div><div class="cmp-note">对比 '+esc(r.w23?'Checkpoint 196 · W2.3 · 四工具':r.w2?'Checkpoint 196 · W2 · 四工具':weightLabel(ref))+'　'+pc(b)+'</div></div>'
  }).join('')
+ if(d.sizeOnly&&!rows)return ''
  const title=d.groups?'MintVid General · 六组等权准确率':key==='val300'?'同阶段对照 · 平衡准确率':'同阶段对照 · 逐视频准确率'
  return '<section class="panel">'+cmpHead(title,d.groups?'按生成器复用真片，3,189 次计分，各组权重相同。':key==='val300'?'与同阶段起点比较。free6 沿用起点权重。':'与同阶段的基座或起始权重比较。')+rows+(d.paired?scope(pairText(d.paired,'基座')):'')+'</section>'
 }
 function sharedScores(d,i){
  if(!d.shared){
-  const list=mainRows(completedRows(d===benchSnapshot.val300?'val300':'dev200')).flatMap(([,a])=>a)
+  if(d.sizeOnly&&!completedRows('ra').length)return ''
+  const list=mainRows(completedRows(Object.keys(benchSnapshot).find(k=>benchSnapshot[k]===d))).flatMap(([,a])=>a)
   return '<section class="panel">'+cmpHead('判词覆盖率','有明确判词的视频占比')+'<div class="cmp-bars">'+list.map(r=>'<div class="cmp-bar band'+Math.min(r.stage,3)+'"><div class="row">'+weightHTML(r)+'<b>'+pc(metricValue(r.full,5))+'</b></div>'+bar(sizes(r.full)-r.full.miss,sizes(r.full))+'</div>').join('')+'</div></section>'
  }
  const c=d.shared.ckpt196,w=d.shared.wevis
@@ -763,7 +801,8 @@ function archiveRows(key){
  if(!Array.isArray(last?.evaluationArchive))return []
  const seen=new Set(),rows=[]
  const valid=c=>c&&['real','fake','real_ok','fake_ok','miss'].every(k=>cn(c[k]))&&sizes(c)>0&&c.real_ok<=c.real&&c.fake_ok<=c.fake&&correct(c)+c.miss<=sizes(c)
- for(const r of last.evaluationArchive){
+ for(const raw of last.evaluationArchive){
+  const r=raw?.key==='other'&&raw.dataset==='RA-Bench-HumanProof'?{...raw,key:'ra'}:raw
   if(!r||!(/^[a-f0-9]{16}$/).test(r.id)||seen.has(r.id)||!valid(r.full)||!cn(r.errors)||r.errors>r.full.miss)continue
   if(typeof r.title!=='string'||typeof r.dataset!=='string'||!(knownKey(r.key)||r.key==='other')||(key!=='all'&&r.key!==key))continue
   const s=r.scored,c=r.full
