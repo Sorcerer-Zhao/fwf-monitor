@@ -529,19 +529,33 @@ const w23Series={
  'cdafbe582f4c0372':['dev200','w23_round2','Epoch 2 · Step 148'],
  'e6ee86b24227859e':['dev200','w23_round2','Epoch 2 · Step 148'],
  'aba5110e9f7f8a98':['ra','w23_round2','Epoch 2 · Step 148'],
- '1c725cab21948da9':['mintvid','w23_round2','Epoch 2 · Step 148']
+ '1c725cab21948da9':['mintvid','w23_round2','Epoch 2 · Step 148'],
+ // 1,600-trajectory round. The untrained baseline ran on node68.
+ '3182f4f46fcf46b4':['dev200','flow_start','Checkpoint 196'],
+ '69a28f8037bd4c02':['dev200','flow_start','Checkpoint 196'],
+ '114bca05d219598f':['dev200','flow_start','Checkpoint 196'],
+ 'fef16b8613cf5740':['ra','flow_start','Checkpoint 196'],
+ '307b78db59254b39':['mintvid','flow_start','Checkpoint 196'],
+ '1a3b914b86cf2603':['dev200','flow_round1','Epoch 1 · Step 100'],
+ 'e8f0848bc8d1831d':['dev200','flow_round1','Epoch 1 · Step 100'],
+ '9b718f932acf3e87':['dev200','flow_round1','Epoch 1 · Step 100'],
+ 'e3bbedafe54b75ea':['dev200','flow_round2','Epoch 2 · Step 200'],
+ 'e7f7f5b62ffc19d2':['dev200','flow_round2','Epoch 2 · Step 200'],
+ '1558b3a3588c3cf2':['dev200','flow_round2','Epoch 2 · Step 200'],
+ 'bee42bda8b31fdb2':['ra','flow_round2','Epoch 2 · Step 200'],
+ '7227136370f23f87':['mintvid','flow_round2','Epoch 2 · Step 200']
 }
 const w2Conditions={w2raw_round2:'原始轨迹 · W2 · 四工具'}
 // 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
 // trajectories. Small harness variants go to a separate table; three runs are not shown.
-const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h4',name:'四工具 · W2 提示'},{id:'h23',name:'四工具 · W2.3 提示'},{id:'ext',name:'外部参照'}]
-const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','wevis4b']
+const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h4',name:'四工具 · W2 提示'},{id:'h23',name:'四工具 · W2.3 提示'},{id:'h6',name:'四工具 · free6 提示'},{id:'ext',name:'外部参照'}]
+const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','flow_start','flow_mid','flow_round1','flow_round2','wevis4b']
 function rowGroup(r){
  if(['epoch2_rel_on','epoch2_rel_off','ckpt196_free6_e2'].includes(r.tag)||r.archiveId==='869a9cb397bbc0bd')return 'hidden'
  if(stageLabel(r)==='外部模型')return 'ext'
  if(r.stage===1&&['base','ckpt100','ckpt196'].includes(r.tag))return 'h1'
  if(r.stage===2&&['base196','epoch1','epoch2'].includes(r.tag))return 'h8'
- return r.w23?'h23':r.w2?'h4':'other'
+ return r.tag?.startsWith('flow_')?'h6':r.w23?'h23':r.w2?'h4':'other'
 }
 const byMain=(a,b)=>mainOrder.indexOf(a.tag)-mainOrder.indexOf(b.tag)
 const mainRows=rows=>mainGroups.map(g=>[g,rows.filter(r=>rowGroup(r)===g.id).sort(byMain)]).filter(([,a])=>a.length)
@@ -550,7 +564,7 @@ function w23Rows(key){
  const groups=new Map()
  for(const r of archiveRows(key)){
   const spec=Object.hasOwn(w23Series,r.id)&&w23Series[r.id],ref=benchSnapshot[r.key]?.full.base
-  if(!spec||r.node!=='node95'||r.key!==spec[0]||r.full.real!==ref.real||r.full.fake!==ref.fake)continue
+  if(!spec||r.node!==(spec[1]==='flow_start'?'node68':'node95')||r.key!==spec[0]||r.full.real!==ref.real||r.full.fake!==ref.fake)continue
   const id=spec[0]+spec[1]
   groups.set(id,[...(groups.get(id)||[]),r])
  }
@@ -558,7 +572,7 @@ function w23Rows(key){
   const [k,tag,weight]=w23Series[a[0].id],full={fp:0}
   for(const x of ['real','fake','real_ok','fake_ok','miss'])full[x]=a.reduce((n,r)=>n+r.full[x],0)
   full.fp=full.miss?null:full.real-full.real_ok
-  return {key:k,stage:2,tag,full,archiveId:a[0].id,weight,condition:'W2.3 · 四工具',w2:false,w23:true,trials:a.length}
+  return {key:k,stage:2,tag,full,archiveId:a[0].id,weight,condition:tag.startsWith('flow_')?'free6 · 四工具':'W2.3 · 四工具',w2:false,w23:true,trials:a.length}
  })
 }
 function autoRows(key){
@@ -749,11 +763,11 @@ function localScores(key,d){
 function baselinePanel(key,d){
  const vals=completedRows(key).filter(r=>rowGroup(r)!=='hidden'&&!(r.stage===2&&rowGroup(r)==='other'))
  const rows=vals.filter(r=>!r.tag.startsWith('base')).map(r=>{
-  if(r.tag==='w23_start'||r.archiveId&&!r.w23&&(!r.w2||r.tag==='w2_start'||key!=='val300'))return ''
-  const ref=r.w23?vals.find(x=>x.tag==='w23_start'):r.w2?vals.find(x=>x.tag==='w2_start'):vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
+  if(['w23_start','flow_start'].includes(r.tag)||r.archiveId&&!r.w23&&(!r.w2||r.tag==='w2_start'||key!=='val300'))return ''
+  const ref=r.w23?vals.find(x=>x.tag===(r.tag.startsWith('flow_')?'flow_start':'w23_start')):r.w2?vals.find(x=>x.tag==='w2_start'):vals.find(x=>x.stage===r.stage&&x.tag.startsWith('base'))
   if(!ref)return ''
   const idx=key==='val300'?3:0,v=official(r,'all',idx),b=official(ref,'all',idx)
-  return '<div class="pair-item"><div class="row">'+weightHTML(r)+change(v-b)+'</div><div class="cmp-big"><strong>'+pc(v)+'</strong></div><div class="cmp-note">对比 '+esc(r.w23?'Checkpoint 196 · W2.3 · 四工具':r.w2?'Checkpoint 196 · W2 · 四工具':weightLabel(ref))+'　'+pc(b)+'</div></div>'
+  return '<div class="pair-item"><div class="row">'+weightHTML(r)+change(v-b)+'</div><div class="cmp-big"><strong>'+pc(v)+'</strong></div><div class="cmp-note">对比 '+esc(r.w23?'Checkpoint 196 · '+(r.tag.startsWith('flow_')?'free6':'W2.3')+' · 四工具':r.w2?'Checkpoint 196 · W2 · 四工具':weightLabel(ref))+'　'+pc(b)+'</div></div>'
  }).join('')
  if(d.sizeOnly&&!rows)return ''
  const title=d.groups?'MintVid General · 六组等权准确率':key==='val300'?'同阶段对照 · 平衡准确率':'同阶段对照 · 逐视频准确率'
