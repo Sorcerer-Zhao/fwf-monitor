@@ -86,6 +86,8 @@
 .metric-label{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:12px;font-weight:500}
 .weight-panel .cmp-head{margin-bottom:18px}
 .band1{--tone:#087d69;--tint:#e2f5ef}
+#historyRuns:not(:empty){margin-top:26px}
+#historyRuns .explain{margin-top:12px;color:var(--dim);font-size:12px;line-height:1.7}
 .archive-panel .cmp-scroll{max-height:455px;border-top:1px solid var(--line)}
 .archive-panel .ct{min-width:742px;font-variant-numeric:tabular-nums}
 .archive-panel .ct thead th{position:sticky;top:0;background:var(--paper);z-index:2;box-shadow:0 1px 0 var(--line)}
@@ -250,7 +252,7 @@
 <section class="panel lower" id="recent" hidden></section></div>
 <section id="compare" hidden aria-label="模型评测对比"></section>
 <section id="history" class="panel" hidden><div class="row toolbar"><div class="filters" id="filters"></div><button class="cmp-cta" data-tab="compare">评测对比 →</button><input class="search" id="search" type="search" maxlength="60" placeholder="搜索任务或数据集" aria-label="搜索任务或数据集"></div>
-<div id="list"></div><p class="meta dimline">真片检出率和假片召回率分别以已评真片和假片为分母。准确率按全部已评视频计算，未提交判词计错。某类还没有样本时显示 —。</p></section>
+<div id="list"></div><div id="historyRuns" class="archive-panel"></div><p class="meta dimline">真片检出率和假片召回率分别以已评真片和假片为分母。准确率按全部已评视频计算，未提交判词计错。某类还没有样本时显示 —。</p></section>
 </main><footer><span>FWF · 公开只读监控</span><span>GPU 为整卡读数　·　时间按浏览器本地时区显示</span></footer></div>
 <script>
 'use strict'
@@ -438,6 +440,7 @@ function sameArchive(r,p){
   r.full.real===130&&r.full.fake===129&&['real_ok','fake_ok','miss'].every(k=>r.full[k]===p[k])
 }
 function archiveName(r){
+ if(r.id==='3944014faa53e0a5')return '阶段二 · Checkpoint 196 · W2 · 四工具'
  if(r.key==='val300'){
   const p=free6Runs.find(p=>sameArchive(r,p))
   if(p)return '阶段二 · Checkpoint 196 · '+p.label
@@ -549,17 +552,19 @@ const w23Series={
  '9ebdb85c81c05904':['val300','flow_round2','Epoch 2 · Step 200'],
  '1d61c4d4212dfed9':['gbpp','flow_round2','Epoch 2 · Step 200']
 }
+// User decision 2026-12-23: W2 and W2.3 four-tool runs are listed on the history page only.
+const historyOnly=(id,name)=>Object.hasOwn(w2Series,id)||/(?:^| · )W2(?:\.3)? · 四工具/.test(name)
 const w2Conditions={w2raw_round2:'原始轨迹 · W2 · 四工具'}
 // 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
 // trajectories. Small harness variants go to a separate table; three runs are not shown.
-const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h4',name:'四工具 · W2 提示'},{id:'h23',name:'四工具 · W2.3 提示'},{id:'h6',name:'四工具 · free6 提示'},{id:'ext',name:'外部参照'}]
+const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h6',name:'四工具 · free6 提示'},{id:'ext',name:'外部参照'}]
 const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','flow_start','flow_mid','flow_round1','flow_round2','wevis4b']
 function rowGroup(r){
- if(['epoch2_rel_on','epoch2_rel_off','ckpt196_free6_e2'].includes(r.tag)||r.archiveId==='869a9cb397bbc0bd')return 'hidden'
+ if(['epoch2_rel_on','epoch2_rel_off','ckpt196_free6_e2'].includes(r.tag)||r.archiveId==='869a9cb397bbc0bd'||historyOnly(r.archiveId,r.condition))return 'hidden'
  if(stageLabel(r)==='外部模型')return 'ext'
  if(r.stage===1&&['base','ckpt100','ckpt196'].includes(r.tag))return 'h1'
  if(r.stage===2&&['base196','epoch1','epoch2'].includes(r.tag))return 'h8'
- return r.tag?.startsWith('flow_')?'h6':r.w23?'h23':r.w2?'h4':'other'
+ return r.tag?.startsWith('flow_')?'h6':'other'
 }
 const byMain=(a,b)=>mainOrder.indexOf(a.tag)-mainOrder.indexOf(b.tag)
 const mainRows=rows=>mainGroups.map(g=>[g,rows.filter(r=>rowGroup(r)===g.id).sort(byMain)]).filter(([,a])=>a.length)
@@ -674,13 +679,13 @@ function waitingHTML(key){
   const ab=t.kind==='eval'&&String(t.title||'').startsWith('Val300 · ')
   const k=getKey(t)
   if(ab&&comparisonRows('val300').some(r=>pendingLabel(r)&&t.title.startsWith('Val300 · '+taskSetting(r)+' · ')))continue
-  if(t.kind!=='eval'||t.retry||!k||(key!=='all'&&key!==k)||!cn(t.done)||!cn(t.total))continue
+  if(t.kind!=='eval'||t.retry||historyOnly('',t.title)||!k||(key!=='all'&&key!==k)||!cn(t.done)||!cn(t.total))continue
   alerts.push('<section class="hold-msg waiting"><div><b>'+esc(t.title)+'</b><p>'+esc(rateText(t))+'</p><p>'+(ab?'核验后以独立条件加入 Val300 对比。':'当前评测完成后自动加入对比。')+'</p></div><div class="recheck"><strong>已评测 '+fmt(t.done)+' / '+fmt(t.total)+'</strong>'+bar(t.done,t.total)+'</div></section>')
  }
  return alerts.join('')
 }
 function methods(key='all'){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次，W2 最多观察 6 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。W2.3 一组的 Dev 200 为三个固定种子的合计。</p></details>'
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。free6 提示一组的 Dev 200 为三个固定种子的合计。</p></details>'
 }
 function valMatched(external,pair){
  if(!external?.matched||(!external.state&&!external.archived))return ''
@@ -832,22 +837,24 @@ function archiveRows(key){
  }
  return rows
 }
-function archiveHTML(key){
- const rows=archiveRows(key)
- if(!rows.length)return ''
+function archiveTable(rows,link){
  const rate=(ok,n)=>n?'<b>'+pc(100*ok/n)+'</b><small>'+fmt(ok)+' / '+fmt(n)+'</small>':'—'
  const cells=c=>'<td>'+rate(c.real_ok,c.real)+'</td><td>'+rate(c.fake_ok,c.fake)+'</td><td>'+rate(correct(c),sizes(c))+'</td>'
  const row=r=>{
   const c=r.full,src=r.node==='cluster'?'多机合并':/^node[0-9]+$/.test(r.node)?esc(r.node):''
   const name=esc(archiveName(r))
-  const set=knownKey(r.key)?'<button data-bench="'+r.key+'">'+esc(datasets[r.key])+' ↗</button>':esc(r.dataset)
+  const set=link&&knownKey(r.key)?'<button data-bench="'+r.key+'">'+esc(datasets[r.key])+' ↗</button>':esc(datasets[r.key]||r.dataset)
   const extra=r.scored?'<tr class="subset"><th scope="row">'+name+'<small>可评分子集</small></th>'+cells(r.scored)+'<td colspan="2">排除 '+fmt(r.errors)+' 条工具错误</td></tr>':''
-  return '<tr><th scope="row">'+name+'<small>'+set+(src?' · '+src:'')+' · '+r.id.slice(0,6)+'</small></th>'+cells(c)+'<td>'+fmt(r.errors)+'</td><td>'+fmt(c.miss-r.errors)+'</td></tr>'+extra
+  return '<tr><th scope="row">'+name+'<small>'+set+(src?' · '+src:'')+' · '+r.id.slice(0,6)+(link?'':'<br>平衡准确率 '+pc(metricValue(c,3)))+'</small></th>'+cells(c)+'<td>'+fmt(r.errors)+'</td><td>'+fmt(c.miss-r.errors)+'</td></tr>'+extra
  }
- return '<section class="panel archive-panel">'+cmpHead('评测归档 · '+rows.length+' 份','按归档时间倒序排列。表内滚动查看早期成绩，点击评测集筛选。')+
-  cmpTable('已归档的评测',['模型与设置','真片检出率','假片召回率','准确率','工具错误','其他无判词'],rows.map(row).join(''))+
-  '<p class="explain">全量成绩将工具错误和无判词计错。浅色行单列排除工具错误后的结果。短编号区分同名复测，未记录的服务器不显示。各评测集分别比较。</p></section>'
+ return cmpTable('已归档的评测',['模型与设置','真片检出率','假片召回率','准确率','工具错误','其他无判词'],rows.map(row).join(''))+
+  '<p class="explain">全量成绩将工具错误和无判词计错。浅色行单列排除工具错误后的结果。短编号区分同名复测，未记录的服务器不显示。各评测集分别比较。</p>'
 }
+function archiveHTML(key){
+ const rows=archiveRows(key).filter(r=>!historyOnly(r.id,r.title))
+ return rows.length?'<section class="panel archive-panel">'+cmpHead('评测归档 · '+rows.length+' 份','按归档时间倒序排列。表内滚动查看早期成绩，点击评测集筛选。')+archiveTable(rows,true)+'</section>':''
+}
+const historyRuns=()=>archiveRows('all').filter(r=>historyOnly(r.id,r.title))
 function compareHTML(key,i,group){
  const all=key==='all'
  const d=benchSnapshot[key]
@@ -893,13 +900,17 @@ function teacherHistory(){
  const s=last?.pastStage||last?.stage
  return s&&!['running','checking'].includes(s.status)?s:null
 }
+let shownRuns=''
 function list(){
  const q=$('search').value.trim().toLowerCase()
  const filtered=(last?.history||[]).filter(t=>(category==='all'||t.kind===category)&&t.title.toLowerCase().includes(q))
  const old=teacherHistory()
  const show=old&&['all','rollout'].includes(category)&&'教师轨迹生成 · 阶段二 · qwen4-max'.includes(q)
  const past=show?'<details class="past-teacher" data-job="past-teacher"><summary>教师轨迹生成 · 阶段二 · Qwen4-Max　'+esc(states[old.status]||'历史记录')+'　'+fmt(old.done)+' / '+fmt(old.total)+'</summary>'+stage(old)+'</details>':''
- $('list').innerHTML=past+(filtered.length||!show?hist(filtered,'h'):'')
+ const runs=['all','eval'].includes(category)?historyRuns().filter(r=>(archiveName(r)+' '+r.dataset+' '+(datasets[r.key]||'')).toLowerCase().includes(q)):[]
+ $('list').innerHTML=past+(filtered.length||!show&&!runs.length?hist(filtered,'h'):'')
+ const records=runs.length?cmpHead('W2 与 W2.3 评测 · '+runs.length+' 份','按归档时间倒序排列，仅在历史记录中展示。')+archiveTable(runs,false):''
+ if(records!==shownRuns){$('historyRuns').innerHTML=records;shownRuns=records}
  for(const b of document.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',String(b.dataset.kind===category))
 }
 function render(){
@@ -912,7 +923,7 @@ function render(){
  const recent=last.history.filter(t=>['train','eval'].includes(t.kind))
  const preview=['train','eval'].map(k=>recent.find(t=>t.kind===k)).filter(Boolean)
  $('recent').hidden=preview.length===0
- $('recent').innerHTML='<div class="row heading"><h2>近期记录</h2><span class="compare-actions"><button data-tab="compare" class="link">评测对比 →</button><button data-tab="history" class="link">查看全部 '+(last.history.length+Number(!!teacherHistory()))+' 条 →</button></span></div>'+hist(preview,'r')
+ $('recent').innerHTML='<div class="row heading"><h2>近期记录</h2><span class="compare-actions"><button data-tab="compare" class="link">评测对比 →</button><button data-tab="history" class="link">查看全部 '+(last.history.length+Number(!!teacherHistory())+historyRuns().length)+' 条 →</button></span></div>'+hist(preview,'r')
  list()
  if(view==='compare')drawCompare()
  for(const d of document.querySelectorAll('details'))if(opened.has(d.dataset.job))d.open=true
