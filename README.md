@@ -1,21 +1,22 @@
 # FWF 监控
 
-更新于 2026-12-22 19:18（美东时间）
+更新于 2026-12-22 19:20（美东时间）
 
 ## 进行中
 
-- GB++ · 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具：640/1971
+- GB++ · 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具：699/1971
+- Val300 · 阶段二 · Checkpoint 196 · free6 · 四工具：227/259
 
 ## 已归档评测
 
 | 评测集 | 名称 | 真片检出 | 假片召回 |
 | --- | --- | ---: | ---: |
-| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 1 | 71/80 | 51/120 |
-| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 2 | 70/80 | 56/120 |
-| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 3 | 71/80 | 62/120 |
-| MintVid | 阶段二 · Checkpoint 196 · free6 · 四工具 | 236/287 | 828/1610 |
-| RA-Bench-HumanProof | 阶段二 · Checkpoint 196 · free6 · 四工具 | 298/354 | 81/430 |
 | Dev 200 | 阶段二 · W2.3 轨迹 Epoch 1 · Step 74 · W2 · 四工具 · 复测 1 | 71/80 | 48/120 |
+| RA-Bench-HumanProof | 阶段二 · Checkpoint 196 · free6 · 四工具 | 298/354 | 81/430 |
+| MintVid | 阶段二 · Checkpoint 196 · free6 · 四工具 | 236/287 | 828/1610 |
+| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 3 | 71/80 | 62/120 |
+| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 2 | 70/80 | 56/120 |
+| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 1 | 71/80 | 51/120 |
 | Val 300 | 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具 | 99/130 | 86/129 |
 | MintVid | 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具 | 228/287 | 748/1610 |
 | RA-Bench-HumanProof | 阶段二 · 连贯轨迹 Epoch 2 · Step 200 · free6 · 四工具 | 261/354 | 121/430 |
