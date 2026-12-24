@@ -1,10 +1,10 @@
 # FWF 监控
 
-更新于 2026-12-24 14:17（美东时间）
+更新于 2026-12-24 14:19（美东时间）
 
 ## 进行中
 
-- 阶段二 · 方法二-B 分析段 · Checkpoint 196 · 两轮训练：50/224
+- 阶段二 · 方法二-B 分析段 · Checkpoint 196 · 两轮训练：52/224
 
 ## 已归档评测
 
@@ -12,6 +12,7 @@
 | --- | --- | ---: | ---: |
 | Dev 200 | 阶段二 · W2.3 轨迹 Epoch 1 · Step 74 · W2 · 四工具 · 复测 1 | 71/80 | 48/120 |
 | RA-Bench-HumanProof | WeVisForensics 4B · Pi · WeVis 工具 | 334/354 | 270/430 |
+| MintVid | WeVisForensics 4B · Pi · WeVis 工具 | 287/287 | 1206/1610 |
 | Val 300 | 阶段二 · Checkpoint 196 · free6 · 四工具 | 111/130 | 101/129 |
 | RA-Bench-HumanProof | 阶段二 · Checkpoint 196 · free6 · 四工具 | 298/354 | 81/430 |
 | MintVid | 阶段二 · Checkpoint 196 · free6 · 四工具 | 236/287 | 828/1610 |
