@@ -1,11 +1,11 @@
 # FWF 监控
 
-更新于 2026-12-24 11:17（美东时间）
+更新于 2026-12-24 11:19（美东时间）
 
 ## 进行中
 
-- 阶段二 · 方法二-B 观察段 · Checkpoint 196 · 两轮训练：223/372
-- MintVid · WeVisForensics 4B · Pi · WeVis 工具 · 余下 1,297 条：13/1297
+- 阶段二 · 方法二-B 观察段 · Checkpoint 196 · 两轮训练：226/372
+- MintVid · WeVisForensics 4B · Pi · WeVis 工具 · 余下 1,297 条：23/1297
 
 ## 已归档评测
 
