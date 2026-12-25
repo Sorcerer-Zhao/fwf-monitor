@@ -1,11 +1,11 @@
 # FWF 监控
 
-更新于 2026-12-25 07:24（美东时间）
+更新于 2026-12-25 07:28（美东时间）
 
 ## 进行中
 
-- Val300 · 阶段二 · Checkpoint 196 · W2 提示 + 分析 Epoch 2 · Step 224 · 双智能体 · 隐去观察报告：123/259
-- MintVid · WeVisForensics 4B · 原生：287/1897
+- Val300 · 阶段二 · Checkpoint 196 · W2 提示 + 分析 Epoch 2 · Step 224 · 双智能体 · 隐去观察报告：212/259
+- MintVid · WeVisForensics 4B · 原生：306/1897
 
 ## 已归档评测
 
