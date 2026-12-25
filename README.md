@@ -1,10 +1,10 @@
 # FWF 监控
 
-更新于 2026-12-25 16:57（美东时间）
+更新于 2026-12-25 16:59（美东时间）
 
 ## 进行中
 
-- RA-Bench-HumanProof · WeVisForensics 4B · 原生：442/784
+- RA-Bench-HumanProof · WeVisForensics 4B · 原生：444/784
 
 ## 已归档评测
 
