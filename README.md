@@ -1,11 +1,10 @@
 # FWF 监控
 
-更新于 2026-12-25 07:06（美东时间）
+更新于 2026-12-25 07:08（美东时间）
 
 ## 进行中
 
-- RA-Bench-HumanProof · 阶段二 · Checkpoint 196 · W2 提示 + 分析 Epoch 2 · Step 224 · 双智能体 · 隐去观察报告：765/784
-- MintVid · WeVisForensics 4B · 原生：201/1897
+- MintVid · WeVisForensics 4B · 原生：210/1897
 
 ## 已归档评测
 
@@ -25,6 +24,7 @@
 | Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 3 | 71/80 | 62/120 |
 | Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 2 | 70/80 | 56/120 |
 | Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 1 | 71/80 | 51/120 |
+| RA-Bench-HumanProof | 阶段二 · Checkpoint 196 · W2 提示 + 分析 Epoch 2 · Step 224 · 双智能体 · 隐去观察报告 | 296/354 | 99/430 |
 | Dev 200 | 阶段二 · Checkpoint 196 · W2 提示 + 分析 Epoch 2 · Step 224 · 双智能体 · 隐去观察报告 | 71/80 | 72/120 |
 | Dev 200 | 阶段二 · Checkpoint 196 + 分析 Epoch 2 · Step 224 · 双智能体 · 隐去观察报告 | 64/80 | 59/120 |
 | Dev 200 | 阶段二 · 观察筛 Epoch 1 · Step 119 + 分析 Epoch 1 · Step 112 · 双智能体 · 四工具 · 复测 3 | 57/80 | 67/120 |
