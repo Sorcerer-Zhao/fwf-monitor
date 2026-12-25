@@ -555,12 +555,18 @@ const w23Series={
 // User decision 2026-12-23: W2 and W2.3 four-tool runs are listed on the history page only.
 const historyOnly=(id,name)=>Object.hasOwn(w2Series,id)||/(?:^| · )W2(?:\.3)? · 四工具/.test(name)
 const w2Conditions={w2raw_round2:'原始轨迹 · W2 · 四工具'}
+// User 2026-12-25: experiment two (Checkpoint 196 observes with the W2 setup, its closing report and verdict are withheld, then the
+// trained analyst epoch 2 judges) joins the main comparison in its own group under a shorter name. The archived public title stays as
+// published; rows are matched by it, so every dataset of this system gets the same group and name.
+const x2Title='阶段二 · Checkpoint 196 · W2 提示 + 分析 Epoch 2 · Step 224 · 双智能体 · 隐去观察报告'
+const x2Name={weight:'Checkpoint 196 观察 + 分析 Epoch 2',condition:'W2 提示 · 隐去观察结论'}
 // 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
 // trajectories. Small harness variants go to a separate table; three runs are not shown.
-const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h6',name:'四工具 · free6 提示'},{id:'ext',name:'外部参照'}]
-const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','flow_start','flow_mid','flow_round1','flow_round2','wevis4b']
+const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h6',name:'四工具 · free6 提示'},{id:'h2a',name:'双智能体'},{id:'ext',name:'外部参照'}]
+const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','flow_start','flow_mid','flow_round1','flow_round2','x2sys','wevis4b']
 function rowGroup(r){
  if(['epoch2_rel_on','epoch2_rel_off','ckpt196_free6_e2'].includes(r.tag)||r.archiveId==='869a9cb397bbc0bd'||historyOnly(r.archiveId,r.condition))return 'hidden'
+ if(r.tag==='x2sys')return 'h2a'
  if(stageLabel(r)==='外部模型')return 'ext'
  if(r.stage===1&&['base','ckpt100','ckpt196'].includes(r.tag))return 'h1'
  if(r.stage===2&&['base196','epoch1','epoch2'].includes(r.tag))return 'h8'
@@ -604,6 +610,7 @@ function autoRows(key){
   const wevis=!w2&&stage===0&&weight==='WeVisForensics 4B'
   const row={key:r.key,stage:w2?2:stage,tag:w2?spec[1]:wevis?'wevis4b':'run_'+r.id,full:{...c,fp},archiveId:r.id,
    weight:w2?spec[2]:weight,condition:w2?w2Conditions[spec[1]]||'W2 · 四工具':parts.join(' · '),w2:!!w2}
+  if(r.title===x2Title)Object.assign(row,{stage:2,tag:'x2sys',weight:x2Name.weight,condition:x2Name.condition})
   extra.push(row)
  }
  // Repeated trials stay distinct even when the publisher uses an identical title.
