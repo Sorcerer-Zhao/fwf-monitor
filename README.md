@@ -1,10 +1,10 @@
 # FWF 监控
 
-更新于 2026-12-25 20:21（美东时间）
+更新于 2026-12-25 20:23（美东时间）
 
 ## 进行中
 
-- RA-Bench-HumanProof · WeVisForensics 4B · 原生：783/784
+- 无
 
 ## 已归档评测
 
@@ -13,6 +13,7 @@
 | Dev 200 | 阶段二 · W2.3 轨迹 Epoch 1 · Step 74 · W2 · 四工具 · 复测 1 | 71/80 | 48/120 |
 | RA-Bench-HumanProof | WeVisForensics 4B · Pi · WeVis 工具 | 334/354 | 270/430 |
 | MintVid | WeVisForensics 4B · Pi · WeVis 工具 | 287/287 | 1206/1610 |
+| RA-Bench-HumanProof | WeVisForensics 4B · 原生 | 332/354 | 271/430 |
 | MintVid | WeVisForensics 4B · 原生 | 279/287 | 1206/1610 |
 | MintVid | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 | 220/287 | 788/1610 |
 | Dev 200 | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 · 复测 3 | 63/80 | 51/120 |
