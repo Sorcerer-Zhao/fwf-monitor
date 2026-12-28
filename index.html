@@ -555,22 +555,37 @@ const w23Series={
 // User decision 2026-12-23: W2 and W2.3 four-tool runs are listed on the history page only.
 const historyOnly=(id,name)=>Object.hasOwn(w2Series,id)||/(?:^| · )W2(?:\.3)? · 四工具/.test(name)
 const w2Conditions={w2raw_round2:'原始轨迹 · W2 · 四工具'}
-// User 2026-12-25: experiment two (Checkpoint 196 observes with the W2 setup, its closing report and verdict are withheld, then the
-// trained analyst epoch 2 judges) joins the main comparison in its own group under a shorter name. The archived public title stays as
-// published; rows are matched by it, so every dataset of this system gets the same group and name.
-const x2Title='阶段二 · Checkpoint 196 · W2 提示 + 分析 Epoch 2 · Step 224 · 双智能体 · 隐去观察报告'
-const x2Name={weight:'Checkpoint 196 观察 + 分析 Epoch 2',condition:''}   // user 12-25 06:35: no second line
+// User 2026-12-28: "把刚才你说有价值的评测结果放到监控页面评估对比最上面有可视化条状的对比当中". The two-agent systems whose results
+// were judged sound that day (docs: 训练笔记.md) are registered by archive ID. Dev 200 needs all three fixed-seed runs and shows them
+// pooled; the other datasets have one run each. x2sys is 双智能体FWFv1.0 (user's name since 2026-12-25 22:30); archived titles stay as published.
+const agentSeries={
+ '1be0d6a87e837f92':['dev200','agent_ctl'],'a5900528da945022':['dev200','agent_ctl'],'501c734aa9db2dd2':['dev200','agent_ctl'],'6b73c7f986746a16':['mintvid','agent_ctl'],
+ '0bc3d04aac59a112':['dev200','agent_raw'],'81916662074bb54d':['dev200','agent_raw'],'a3b6549708150dfa':['dev200','agent_raw'],'5b1b5c761723e51e':['mintvid','agent_raw'],
+ '3035d8b2581729ff':['dev200','agent_sel'],'0786529869120735':['dev200','agent_sel'],'5e88964f9299e05c':['dev200','agent_sel'],
+ 'd963eca42824d827':['dev200','x2sys'],'a215c3780d2034fb':['dev200','x2sys'],'2cb40af142190d77':['dev200','x2sys'],
+ '7f70468f44a6f93f':['ra','x2sys'],'e9bcf281e62cd355':['val300','x2sys'],'23ece0e88215a877':['mintvid','x2sys'],'6db0ee6333ecf8b1':['gbpp','x2sys'],
+ 'b479d50ca61334cc':['dev200','agent_v15e1'],'349f33a54658a5fd':['dev200','agent_v15e1'],'a81d8724709a7dcd':['dev200','agent_v15e1'],
+ '4231be4f7e0f2a42':['dev200','agent_v15e2'],'d0fde096ef3eb173':['dev200','agent_v15e2'],'2f19c207b7f5fa06':['dev200','agent_v15e2']
+}
+const agentNames={
+ agent_ctl:['Checkpoint 196 对照','观察与分析均未训练'],
+ agent_raw:['观察 Epoch 2 + 分析 Epoch 2','观察数据未筛选'],
+ agent_sel:['观察 Epoch 2 + 分析 Epoch 2','观察数据筛选后'],
+ x2sys:['双智能体FWFv1.0','Checkpoint 196 观察 + 分析 Epoch 2'],
+ agent_v15e1:['双智能体FWF-v1.5','仅新数据 · Epoch 1'],
+ agent_v15e2:['双智能体FWF-v1.5','仅新数据 · Epoch 2']
+}
 // 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
 // trajectories. Small harness variants go to a separate table; three runs are not shown.
 const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h6',name:'四工具 · free6 提示'},{id:'h2a',name:'双智能体'},{id:'ext',name:'外部参照'}]
-const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','flow_start','flow_mid','flow_round1','flow_round2','x2sys','wevis4b']
+const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','flow_start','flow_mid','flow_round1','flow_round2',...Object.keys(agentNames),'wevis4b']
 // 2026-12-28 user: "评测界面先不展示这些内容" -- the groups 八工具 · 原版 harness (h8) and 四工具 · free6 提示 (h6) are not shown for now.
 // Their archive rows stay; remove an id here to show the group again.
 const hiddenGroups=new Set(['h8','h6'])
 function rowGroup(r){const g=rowGroup0(r);return hiddenGroups.has(g)?'hidden':g}
 function rowGroup0(r){
  if(['epoch2_rel_on','epoch2_rel_off','ckpt196_free6_e2'].includes(r.tag)||r.archiveId==='869a9cb397bbc0bd'||historyOnly(r.archiveId,r.condition))return 'hidden'
- if(r.tag==='x2sys')return 'h2a'
+ if(Object.hasOwn(agentNames,r.tag))return 'h2a'
  if(stageLabel(r)==='外部模型')return 'ext'
  if(r.stage===1&&['base','ckpt100','ckpt196'].includes(r.tag))return 'h1'
  if(r.stage===2&&['base196','epoch1','epoch2'].includes(r.tag))return 'h8'
@@ -594,12 +609,28 @@ function w23Rows(key){
   return {key:k,stage:2,tag,full,archiveId:a[0].id,weight,condition:tag.startsWith('flow_')?'free6 · 四工具':'W2.3 · 四工具',w2:false,w23:true,trials:a.length}
  })
 }
+function agentRows(key){
+ const groups=new Map()
+ for(const r of archiveRows(key)){
+  const spec=Object.hasOwn(agentSeries,r.id)&&agentSeries[r.id],ref=benchSnapshot[r.key]?.full.base
+  if(!spec||r.key!==spec[0]||r.full.real!==ref.real||r.full.fake!==ref.fake)continue
+  const id=spec.join()
+  groups.set(id,[...(groups.get(id)||[]),r])
+ }
+ return [...groups.values()].filter(a=>a.length===(a[0].key==='dev200'?3:1)).map(a=>{
+  const [k,tag]=agentSeries[a[0].id],[weight,condition]=agentNames[tag],full={}
+  for(const x of ['real','fake','real_ok','fake_ok','miss'])full[x]=a.reduce((n,r)=>n+r.full[x],0)
+  full.fp=full.miss?null:full.real-full.real_ok
+  return {key:k,stage:2,tag,full,archiveId:a[0].id,weight,condition,w2:false,trials:a.length}
+ })
+}
 function autoRows(key){
- const extra=w23Rows(key),joined=new Set(extra.map(r=>r.key+r.tag))
+ const extra=w23Rows(key).concat(agentRows(key)),joined=new Set(extra.map(r=>r.key+r.tag))
  for(const r of archiveRows(key)){
   if(!knownKey(r.key)||existingArchiveIds.has(r.id))continue
   const own=Object.hasOwn(w23Series,r.id)&&w23Series[r.id]
   if(own&&(joined.has(own[0]+own[1])||own[0]==='dev200'))continue
+  if(Object.hasOwn(agentSeries,r.id)&&joined.has(agentSeries[r.id].join('')))continue
   const ref=benchSnapshot[r.key].full.base,c=r.full
   if(c.real!==ref.real||c.fake!==ref.fake||!r.title.trim())continue
   const spec=w2Series[r.id]
@@ -614,7 +645,6 @@ function autoRows(key){
   const wevis=!w2&&stage===0&&weight==='WeVisForensics 4B'
   const row={key:r.key,stage:w2?2:stage,tag:w2?spec[1]:wevis?'wevis4b':'run_'+r.id,full:{...c,fp},archiveId:r.id,
    weight:w2?spec[2]:weight,condition:w2?w2Conditions[spec[1]]||'W2 · 四工具':parts.join(' · '),w2:!!w2}
-  if(r.title===x2Title)Object.assign(row,{stage:2,tag:'x2sys',weight:x2Name.weight,condition:x2Name.condition})
   extra.push(row)
  }
  // Repeated trials stay distinct even when the publisher uses an identical title.
@@ -696,7 +726,7 @@ function waitingHTML(key){
  return alerts.join('')
 }
 function methods(key='all'){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。free6 提示一组的 Dev 200 为三个固定种子的合计。</p></details>'
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。双智能体一组的 Dev 200 为三个固定种子的合计，其余评测集各跑一次。</p></details>'
 }
 function valMatched(external,pair){
  if(!external?.matched||(!external.state&&!external.archived))return ''
