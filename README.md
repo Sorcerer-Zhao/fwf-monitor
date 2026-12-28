@@ -1,36 +1,36 @@
 # FWF 监控
 
-更新于 2026-12-28 14:00（美东时间）
+更新于 2026-12-28 14:02（美东时间）
 
 ## 进行中
 
-- 阶段二 · 两批混训 · Qwen3.5-4B · 观察者 · 两轮训练：246/350
+- 阶段二 · 两批混训 · Qwen3.5-4B · 观察者 · 两轮训练：250/350
 
 ## 已归档评测
 
 | 评测集 | 名称 | 真片检出 | 假片召回 |
 | --- | --- | ---: | ---: |
-| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 1 | 71/80 | 51/120 |
-| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 2 | 70/80 | 56/120 |
-| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 3 | 71/80 | 62/120 |
-| GB++ | 阶段二 · Checkpoint 196 · free6 · 四工具 | 801/972 | 745/999 |
-| MintVid | 阶段二 · Checkpoint 196 · free6 · 四工具 | 236/287 | 828/1610 |
-| RA-Bench-HumanProof | 阶段二 · Checkpoint 196 · free6 · 四工具 | 298/354 | 81/430 |
-| Val 300 | 阶段二 · Checkpoint 196 · free6 · 四工具 | 111/130 | 101/129 |
-| Dev 200 | 阶段二 · 双智能体FWF-v1.5 · 仅新数据 · Epoch 1 | 63/80 | 58/120 |
-| Dev 200 | 阶段二 · 双智能体FWF-v1.5 · 仅新数据 · Epoch 1 · 复测 2 | 69/80 | 66/120 |
-| Dev 200 | 阶段二 · 双智能体FWF-v1.5 · 仅新数据 · Epoch 1 · 复测 3 | 67/80 | 67/120 |
-| Dev 200 | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 · 复测 1 | 62/80 | 49/120 |
-| Dev 200 | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 · 复测 2 | 65/80 | 37/120 |
-| Dev 200 | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 · 复测 3 | 63/80 | 51/120 |
-| MintVid | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 | 220/287 | 788/1610 |
-| Val 300 | 阶段二 · Checkpoint 196 · 单智能体 · 新版提示词 | 95/130 | 87/129 |
-| Val 300 | 阶段二 · Checkpoint 196 · 单智能体 · W2 提示词 | 103/130 | 96/129 |
-| MintVid | WeVisForensics 4B · 原生 | 279/287 | 1206/1610 |
-| RA-Bench-HumanProof | WeVisForensics 4B · 原生 | 332/354 | 271/430 |
-| MintVid | WeVisForensics 4B · Pi · WeVis 工具 | 287/287 | 1206/1610 |
-| RA-Bench-HumanProof | WeVisForensics 4B · Pi · WeVis 工具 | 334/354 | 270/430 |
 | Dev 200 | 阶段二 · W2.3 轨迹 Epoch 1 · Step 74 · W2 · 四工具 · 复测 1 | 71/80 | 48/120 |
+| RA-Bench-HumanProof | WeVisForensics 4B · Pi · WeVis 工具 | 334/354 | 270/430 |
+| MintVid | WeVisForensics 4B · Pi · WeVis 工具 | 287/287 | 1206/1610 |
+| RA-Bench-HumanProof | WeVisForensics 4B · 原生 | 332/354 | 271/430 |
+| MintVid | WeVisForensics 4B · 原生 | 279/287 | 1206/1610 |
+| Val 300 | 阶段二 · Checkpoint 196 · 单智能体 · W2 提示词 | 103/130 | 96/129 |
+| Val 300 | 阶段二 · Checkpoint 196 · 单智能体 · 新版提示词 | 95/130 | 87/129 |
+| MintVid | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 | 220/287 | 788/1610 |
+| Dev 200 | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 · 复测 3 | 63/80 | 51/120 |
+| Dev 200 | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 · 复测 2 | 65/80 | 37/120 |
+| Dev 200 | 阶段二 · Checkpoint 196 · 双智能体 · 四工具 · 复测 1 | 62/80 | 49/120 |
+| Dev 200 | 阶段二 · 双智能体FWF-v1.5 · 仅新数据 · Epoch 1 · 复测 3 | 67/80 | 67/120 |
+| Dev 200 | 阶段二 · 双智能体FWF-v1.5 · 仅新数据 · Epoch 1 · 复测 2 | 69/80 | 66/120 |
+| Dev 200 | 阶段二 · 双智能体FWF-v1.5 · 仅新数据 · Epoch 1 | 63/80 | 58/120 |
+| Val 300 | 阶段二 · Checkpoint 196 · free6 · 四工具 | 111/130 | 101/129 |
+| RA-Bench-HumanProof | 阶段二 · Checkpoint 196 · free6 · 四工具 | 298/354 | 81/430 |
+| MintVid | 阶段二 · Checkpoint 196 · free6 · 四工具 | 236/287 | 828/1610 |
+| GB++ | 阶段二 · Checkpoint 196 · free6 · 四工具 | 801/972 | 745/999 |
+| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 3 | 71/80 | 62/120 |
+| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 2 | 70/80 | 56/120 |
+| Dev 200 | 阶段二 · Checkpoint 196 · free6 · 四工具 · 复测 1 | 71/80 | 51/120 |
 | Dev200 子集 100 | 阶段二 · FWF-v1.5 观察者 · 观察后提问 · 分析 Epoch 2 逐题作答 | 28/50 | 32/50 |
 | Dev200 子集 100 | 阶段二 · Checkpoint 196 · 观察后提问 · 分析 Epoch 2 逐题作答 | 31/50 | 27/50 |
 | Dev 200 | 阶段二 · 双智能体FWFv1.0 · 复测 3 | 70/80 | 65/120 |
