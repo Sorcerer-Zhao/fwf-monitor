@@ -616,7 +616,7 @@ function w23Rows(key){
  return [...groups.values()].filter(a=>a.length===(a[0].key==='dev200'?3:1)).map(a=>{
   const [k,tag,weight]=w23Series[a[0].id],full={fp:0}
   for(const x of ['real','fake','real_ok','fake_ok','miss'])full[x]=a.reduce((n,r)=>n+r.full[x],0)
-  full.fp=full.miss?null:full.real-full.real_ok
+  full.fp=pooledFp(a)
   return {key:k,stage:2,tag,full,archiveId:a[0].id,weight,condition:tag.startsWith('flow_')?'free6 · 四工具':'W2.3 · 四工具',w2:false,w23:true,trials:a.length}
  })
 }
@@ -634,7 +634,7 @@ function chartRows(key){
  return [...groups.values()].filter(a=>a.length===trialsOf(...chartSeries[a[0].id])).map(a=>{
   const [k,tag]=chartSeries[a[0].id],[weight,condition]=chartNames[tag],full={}
   for(const x of ['real','fake','real_ok','fake_ok','miss'])full[x]=a.reduce((n,r)=>n+r.full[x],0)
-  full.fp=!full.miss?full.real-full.real_ok:a.length===1?w2Series[a[0].id]?.[3]??null:null
+  full.fp=pooledFp(a)??(a.length===1?w2Series[a[0].id]?.[3]??null:null)
   return {key:k,stage:2,tag,full,archiveId:a[0].id,weight,condition,w2:false,trials:a.length}
  })
 }
@@ -875,6 +875,22 @@ function paperScores(d,i,group){
  cmpTable('论文参考',['模型',metrics[i]+' · 0–100%',...metrics],body)+
  '<p class="explain">外部模型取自 <a href="https://arxiv.org/html/2611.21373v1" target="_blank" rel="noopener noreferrer">WeVisForensics 论文表 12</a>，模型名称沿用论文。'+(d.groups?'论文均值由各组已公布的单独分数计算，可能有舍入差异。':'')+'论文中的 Qwen3.5-4B 与本项目基座的推理配置分开记录。</p></section>'
 }
+// Public archives carry no count of reals called fake, so fake F1 is unknown as soon as one verdict is missing.
+// These counts were read from the per-video verdicts of the same runs, 2026-12-29.
+const pooledFp=a=>a.reduce((n,{full:c})=>{const fp=c.miss?c.fp:c.real-c.real_ok;return n==null||!cn(fp)?null:n+fp},0)
+const countedFp={
+ '028d02cc35177037':11,'04ae18f1c4e74144':16,'0786529869120735':10,'0bc3d04aac59a112':12,'0d8aa876f7f3ec8a':16,
+ '1558b3a3588c3cf2':17,'19d03a59858c7a3e':23,'1a3b914b86cf2603':29,'1d61c4d4212dfed9':174,'23b0786c243cbb08':8,
+ '23ece0e88215a877':61,'278aa9484fff8f9e':8,'3035d8b2581729ff':8,'307b78db59254b39':51,'393db4ff4bb0d6f0':8,
+ '49c829ab5099c2be':30,'501c734aa9db2dd2':17,'5b1b5c761723e51e':64,'602fa0ccd7d6c641':6,'616d7fb5030de404':21,
+ '69a28f8037bd4c02':9,'6a88f9d7fabbc7ac':9,'6b73c7f986746a16':63,'7227136370f23f87':59,'79a529caeeac58ee':18,
+ '7d08668c61b8e491':14,'81916662074bb54d':12,'906e9a70f6bfcfb6':8,'907925aadb26c9cf':9,'9b718f932acf3e87':24,
+ '9c0b4c07822c6f6c':11,'9cd60bc98089ec0d':21,'a00d77325194856c':0,'a3b6549708150dfa':12,'a5900528da945022':15,
+ 'b14fef7d378d9062':14,'b479d50ca61334cc':17,'bcd016f7224f7a8e':12,'bee42bda8b31fdb2':92,'c30e01240e4b86d9':7,
+ 'cb3e211e45caa551':7,'cbe036af082a807f':29,'d564dc49e891b7ad':16,'d7a7762996422ae5':18,'d7b1985223aa2c4d':10,
+ 'dd0abe4b605e75ff':11,'e3bbedafe54b75ea':14,'e8f0848bc8d1831d':40,'fa34a309a1b7c363':19,'fbc985c3ac92782d':83,
+ 'fef16b8613cf5740':55
+}
 function archiveRows(key){
  if(!Array.isArray(last?.evaluationArchive))return []
  const seen=new Set(),rows=[]
@@ -888,9 +904,11 @@ function archiveRows(key){
    if(!valid(s)||sizes(s)+r.errors!==sizes(c)||s.miss+r.errors!==c.miss||s.real>c.real||s.fake>c.fake||s.real_ok!==c.real_ok||s.fake_ok!==c.fake_ok)continue
   }else if(s!=null)continue
   seen.add(r.id)
+  const fp=c.fp==null&&c.miss&&Object.hasOwn(countedFp,r.id)?countedFp[r.id]:c.fp
+  const full=cn(fp)&&c.real_ok+fp<=c.real&&c.real-c.real_ok-fp<=c.miss?{...c,fp}:c
   // user 2026-12-29: 「只看总览」 is shown as 「纯二分类」; the archived record keeps its title.
   // Same day: the runs of 单智能体FWFv0.1 archived before it had this name are shown under it.
-  rows.push({...r,title:r.title.replace(/ · 只看总览$/,' · 纯二分类').replace('Checkpoint 196 + 第一眼视觉层 · 单智能体 · W2 提示词','单智能体FWFv0.1 · 硬接版 · 第一眼视觉层 · 四工具')})
+  rows.push({...r,full,title:r.title.replace(/ · 只看总览$/,' · 纯二分类').replace('Checkpoint 196 + 第一眼视觉层 · 单智能体 · W2 提示词','单智能体FWFv0.1 · 硬接版 · 第一眼视觉层 · 四工具')})
  }
  return rows
 }
