@@ -568,6 +568,8 @@ const chartSeries={
  'dbc3ede410ed5dcc':['val300','mix2'],
  '3b1ba265ea15b629':['gbpp','look'],'6696b50a0e482eea':['ra','look'],'793d660da8d78ada':['mintvid','look'],
  '2566134454b10e9f':['dev200','look'],'12e656606765ccb6':['val300','look'],
+ '2a9316fd6b9f4309':['dev200','fwf01'],'eeb4abb5ae083531':['dev200','fwf01'],'602fa0ccd7d6c641':['dev200','fwf01'],
+ '831d29f7a4380454':['ra','fwf01'],'fbc985c3ac92782d':['gbpp','fwf01'],'bf6fcf893e6b3136':['mintvid','fwf01'],
  'd963eca42824d827':['dev200','x2sys'],'a215c3780d2034fb':['dev200','x2sys'],'2cb40af142190d77':['dev200','x2sys'],
  '7f70468f44a6f93f':['ra','x2sys'],
  'e9bcf281e62cd355':['val300','x2sys'],
@@ -579,6 +581,7 @@ const chartNames={   // tag:[weight, condition, group]
  solo_180:['Epoch 2 · Step 180','W2 · 四工具','solo'],
  mix2:['两批混训 Epoch 2','新版提示词 · 四工具','solo'],   // user 2026-12-28: "混训这一版先放到评测页面上"
  look:['Checkpoint 196 + 第一眼视觉 LoRA','纯二分类 · 不用工具','solo'],   // user 2026-12-29: 加入第一眼的版本放到最上面的对比图
+ fwf01:['单智能体FWFv0.1 · 硬接版','第一眼视觉层 · 四工具','solo'],   // Checkpoint 196 with the first-look vision layers merged in; named on user request 2026-12-29
  x2sys:['双智能体FWFv1.0','Checkpoint 196 观察 + 分析 Epoch 2','h2a']
 }
 // 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
@@ -886,7 +889,8 @@ function archiveRows(key){
   }else if(s!=null)continue
   seen.add(r.id)
   // user 2026-12-29: 「只看总览」 is shown as 「纯二分类」; the archived record keeps its title.
-  rows.push(r.title.endsWith(' · 只看总览')?{...r,title:r.title.replace(/只看总览$/,'纯二分类')}:r)
+  // Same day: the runs of 单智能体FWFv0.1 archived before it had this name are shown under it.
+  rows.push({...r,title:r.title.replace(/ · 只看总览$/,' · 纯二分类').replace('Checkpoint 196 + 第一眼视觉层 · 单智能体 · W2 提示词','单智能体FWFv0.1 · 硬接版 · 第一眼视觉层 · 四工具')})
  }
  return rows
 }
