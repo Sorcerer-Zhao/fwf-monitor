@@ -566,6 +566,8 @@ const chartSeries={
  '49c829ab5099c2be':['mintvid','solo_180'],
  'db0b356c5a40ec39':['dev200','mix2'],'8bd8903cc8870f5a':['dev200','mix2'],'fec7fc68910e0237':['dev200','mix2'],
  'dbc3ede410ed5dcc':['val300','mix2'],
+ '3b1ba265ea15b629':['gbpp','look'],'6696b50a0e482eea':['ra','look'],'793d660da8d78ada':['mintvid','look'],
+ '2566134454b10e9f':['dev200','look'],'12e656606765ccb6':['val300','look'],
  'd963eca42824d827':['dev200','x2sys'],'a215c3780d2034fb':['dev200','x2sys'],'2cb40af142190d77':['dev200','x2sys'],
  '7f70468f44a6f93f':['ra','x2sys'],
  'e9bcf281e62cd355':['val300','x2sys'],
@@ -576,10 +578,13 @@ const chartNames={   // tag:[weight, condition, group]
  solo_start:['Checkpoint 196','W2 · 四工具','solo'],
  solo_180:['Epoch 2 · Step 180','W2 · 四工具','solo'],
  mix2:['两批混训 Epoch 2','新版提示词 · 四工具','solo'],   // user 2026-12-28: "混训这一版先放到评测页面上"
+ look:['Checkpoint 196 + 第一眼视觉 LoRA','只看总览 · 不用工具','solo'],   // user 2026-12-29: 加入第一眼的版本放到最上面的对比图
  x2sys:['双智能体FWFv1.0','Checkpoint 196 观察 + 分析 Epoch 2','h2a']
 }
 // 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
 // trajectories. Small harness variants go to a separate table; three runs are not shown.
+// Runs pooled on Dev 200. The first-look classifier samples nothing, so one run is its full result.
+const trialsOf=(key,tag)=>key==='dev200'&&tag!=='look'?3:1
 const mainGroups=[{id:'h1',name:'阶段一 · 四工具'},{id:'h8',name:'八工具 · 原版 harness'},{id:'h6',name:'四工具 · free6 提示'},{id:'solo',name:'单智能体'},{id:'h2a',name:'双智能体'},{id:'ext',name:'外部参照'}]
 const mainOrder=['base','ckpt100','ckpt196','base196','epoch1','epoch2','w2_start','w2_round1','w2_round2','w2raw_round2','w23_start','w23_round1','w23_round2','flow_start','flow_mid','flow_round1','flow_round2',...Object.keys(chartNames),'wevis4b']
 // 2026-12-28 user: "评测界面先不展示这些内容" -- the groups 八工具 · 原版 harness (h8) and 四工具 · free6 提示 (h6) are not shown for now.
@@ -623,7 +628,7 @@ function chartRows(key){
   const id=spec.join()
   groups.set(id,[...(groups.get(id)||[]),r])
  }
- return [...groups.values()].filter(a=>a.length===(a[0].key==='dev200'?3:1)).map(a=>{
+ return [...groups.values()].filter(a=>a.length===trialsOf(...chartSeries[a[0].id])).map(a=>{
   const [k,tag]=chartSeries[a[0].id],[weight,condition]=chartNames[tag],full={}
   for(const x of ['real','fake','real_ok','fake_ok','miss'])full[x]=a.reduce((n,r)=>n+r.full[x],0)
   full.fp=!full.miss?full.real-full.real_ok:a.length===1?w2Series[a[0].id]?.[3]??null:null
