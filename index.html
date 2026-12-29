@@ -517,6 +517,8 @@ const w2Series={
  'da95e8373cde5438':['dev200','w2raw_round2','Epoch 2 · Step 180'],
  '5a024ab2192ee5ba':['mintvid','w2raw_round2','Epoch 2 · Step 180']
 }
+// RA-Bench of the two stage-one rows, run on node95 2026-12-29 with the 12-17 stage-one harness (user: fill in base and Checkpoint 196).
+const stage1Runs={'d1a3f4797c894369':['ra','base','Qwen3.5-4B 基座'],'ca5a6b6810c42fa3':['ra','ckpt196','Checkpoint 196']}
 // W2.3 teacher round, registered by run ID. The three fixed Dev 200 repeats are pooled into one row.
 const w23Series={
  '6a177b2a0e62a2e0':['dev200','w23_start','Checkpoint 196'],
@@ -657,8 +659,9 @@ function autoRows(key){
   const stage=Object.hasOwn(band,parts[0])?band[parts.shift()]:0
   const weight=parts.shift()||r.title
   const wevis=!w2&&stage===0&&weight==='WeVisForensics 4B'
-  const row={key:r.key,stage:w2?2:stage,tag:w2?spec[1]:wevis?'wevis4b':'run_'+r.id,full:{...c,fp},archiveId:r.id,
-   weight:w2?spec[2]:weight,condition:w2?w2Conditions[spec[1]]||'W2 · 四工具':parts.join(' · '),w2:!!w2}
+  const first=Object.hasOwn(stage1Runs,r.id)&&stage1Runs[r.id][0]===r.key&&stage===1&&r.node==='node95'?stage1Runs[r.id]:null
+  const row={key:r.key,stage:w2?2:stage,tag:first?first[1]:w2?spec[1]:wevis?'wevis4b':'run_'+r.id,full:{...c,fp},archiveId:r.id,
+   weight:first?first[2]:w2?spec[2]:weight,condition:w2?w2Conditions[spec[1]]||'W2 · 四工具':parts.join(' · '),w2:!!w2}
   extra.push(row)
  }
  // Repeated trials stay distinct even when the publisher uses an identical title. Picked main-chart rows keep their plain name.
@@ -889,7 +892,7 @@ const countedFp={
  'b14fef7d378d9062':14,'b479d50ca61334cc':17,'bcd016f7224f7a8e':12,'bee42bda8b31fdb2':92,'c30e01240e4b86d9':7,
  'cb3e211e45caa551':7,'cbe036af082a807f':29,'d564dc49e891b7ad':16,'d7a7762996422ae5':18,'d7b1985223aa2c4d':10,
  'dd0abe4b605e75ff':11,'e3bbedafe54b75ea':14,'e8f0848bc8d1831d':40,'fa34a309a1b7c363':19,'fbc985c3ac92782d':83,
- 'fef16b8613cf5740':55
+ 'fef16b8613cf5740':55,'d1a3f4797c894369':120,'ca5a6b6810c42fa3':40
 }
 function archiveRows(key){
  if(!Array.isArray(last?.evaluationArchive))return []
