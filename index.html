@@ -563,6 +563,8 @@ const w2Conditions={w2raw_round2:'原始轨迹 · W2 · 四工具'}
 const chartSeries={
  'bcd016f7224f7a8e':['dev200','solo_start'],'2e644977bb9cfa87':['dev200','solo_start'],'23b0786c243cbb08':['dev200','solo_start'],
  '3944014faa53e0a5':['val300','solo_start'],
+ // the observer's own verdicts in the 12-25 FWFv1.0 runs: same weights, prompt and tools (user, 2026-12-29)
+ 'a4368cb784707057':['gbpp','solo_start'],'bc799291c6b67503':['mintvid','solo_start'],'c025c92d34764ed4':['ra','solo_start'],
  'cb3e211e45caa551':['dev200','solo_180'],'8574df7dd7c0d4b7':['dev200','solo_180'],'6b9db06e858fc115':['dev200','solo_180'],
  'b110dd0412356a26':['val300','solo_180'],
  '49c829ab5099c2be':['mintvid','solo_180'],
@@ -743,7 +745,7 @@ function waitingHTML(key){
  return alerts.join('')
 }
 function methods(key='all'){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。单智能体和双智能体两组的 Dev 200 为三个固定种子的合计，其余评测集各跑一次。</p></details>'
+ return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。单智能体和双智能体两组的 Dev 200 为三个固定种子的合计，其余评测集各跑一次。单智能体 Checkpoint 196 的 GB++、MintVid 和 RA-Bench 成绩取自双智能体FWFv1.0 观察者自己的判断，权重、提示词和工具相同，未作答时会重试一次。</p></details>'
 }
 function valMatched(external,pair){
  if(!external?.matched||(!external.state&&!external.archived))return ''
