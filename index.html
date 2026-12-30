@@ -1040,7 +1040,10 @@ async function refresh(manual=false){
  try{
   let d
   try{d=await readURL('https://raw.githubusercontent.com/Sorcerer-Zhao/fwf-monitor/live/summary.json?t='+Math.floor(Date.now()/60000)+(manual?'&r='+Date.now():''))}catch{}
-  if((!d||Date.now()/1000-d.at>350)&&Date.now()-apiAt>180000){
+  // A cached branch snapshot can predate a newly started job. Prefer the newest
+  // known sample, then try the existing public API if the snapshot is late.
+  const age=Date.now()/1000-Math.max(d?.at||0,last?.at||0)
+  if((!d||age>(manual?55:95))&&Date.now()-apiAt>(manual?30000:110000)){
    apiAt=Date.now()
    try{
     const b=await readURL('https://api.github.com/repos/Sorcerer-Zhao/fwf-monitor/contents/summary.json?ref=live',{Accept:'application/vnd.github.raw+json'})
