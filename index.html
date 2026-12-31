@@ -586,7 +586,9 @@ const chartNames={   // tag:[weight, condition, group]
  mix2:['两批混训 Epoch 2','新版提示词 · 四工具','solo'],   // user 2026-12-28: "混训这一版先放到评测页面上"
  look:['Checkpoint 196 + 第一眼视觉 LoRA','纯二分类 · 不用工具','solo'],   // user 2026-12-29: 加入第一眼的版本放到最上面的对比图
  fwf01:['单智能体FWFv0.1 · 硬接版','第一眼视觉层 · 四工具','solo'],   // Checkpoint 196 with the first-look vision layers merged in; named on user request 2026-12-29
- x2sys:['双智能体FWFv1.0','Checkpoint 196 观察 + 分析 Epoch 2','h2a']
+ x2sys:['双智能体FWFv1.0','Checkpoint 196 观察 + 分析 Epoch 2','h2a'],
+ solo57:['FWF 纠偏单智能体','第一眼 · 纠偏57条第1轮 · W2','solo'],
+ dual57:['FWF 纠偏双智能体','CK196 观察 · 纠偏第1轮分析','h2a']
 }
 // 2026-12-21: the main chart compares training weights under the two harnesses used for teacher
 // trajectories. Small harness variants go to a separate table; three runs are not shown.
@@ -642,10 +644,81 @@ function chartRows(key){
   return {key:k,stage:2,tag,full,archiveId:a[0].id,weight,condition,w2:false,trials:a.length}
  })
 }
-function autoRows(key){
- const extra=w23Rows(key).concat(chartRows(key)),joined=new Set(extra.map(r=>r.key+r.tag))
+
+// The 57-example models use the same main chart and metric functions as the other systems.
+// Dev records keep their original public names. For each external comparison one node owns one run.
+const correctionTitles={
+ solo57:'阶段二 · FWF 纠偏单智能体 · CK196 + 第一眼 · 纠偏57条第1轮 · W2',
+ dual57:'阶段二 · FWF 纠偏双智能体 · CK196观察 + 纠偏57条第1轮分析 · 均接第一眼 · 隐去观察报告'
+}
+const correctionDevNames={
+ solo57:'阶段二 · CK196 续训纠偏57条后接第一眼 第1轮 4步 · W2 提示词 · 四工具',
+ dual57:'阶段二 · 双智能体 · CK196观察 + 纠偏57条第1轮分析 · 均接第一眼 · 隐去观察报告'
+}
+const correctionSets={dev200:'Dev 200',val300:'Val 300',gbpp:'GB++',ra:'RA-Bench-HumanProof',mintvid:'MintVid'}
+// key, series, node. The six Dev runs additionally bind repeat, checked counts and real false positives.
+const correctionIds={
+ '9e6491f70e0e1f3d':['dev200','solo57','node95',1,69,81,2,0,10],
+ 'a45ea5071000a3b5':['dev200','solo57','node95',2,70,77,1,0,10],
+ '5f02c9816764a01f':['dev200','solo57','node95',3,71,75,0,0,9],
+ 'a2154796bd88cd4a':['dev200','dual57','node95',1,73,70,4,0,7],
+ '4e739cefc1452aed':['dev200','dual57','node95',2,72,78,3,1,8],
+ '2a48b294d083ba11':['dev200','dual57','node95',3,73,77,2,0,7],
+ '83c5da263476650a':['val300','solo57','node95'],'0bfaa4b93dc906bd':['val300','solo57','node68'],
+ '109e710f85dd2117':['gbpp','solo57','node95'],'14bfc82c8a31f443':['gbpp','solo57','node68'],
+ '9290e8e35f2e7329':['ra','solo57','node95'],'86354e49667c3656':['ra','solo57','node68'],
+ 'e1bfb55b376f0f52':['mintvid','solo57','node95'],'825185745c602cd9':['mintvid','solo57','node68'],
+ '24d4f9fb6daa3790':['val300','dual57','node95'],'1db9ad2f1b3d7e11':['val300','dual57','node68'],
+ 'edee736dd0478b0b':['gbpp','dual57','node95'],'07fc2b50fefb5b97':['gbpp','dual57','node68'],
+ 'c34845eed0f94bd3':['ra','dual57','node95'],'cedf38b1c6b88268':['ra','dual57','node68'],
+ 'e1292a0a498e21f9':['mintvid','dual57','node95'],'7660fc1592d0ca30':['mintvid','dual57','node68']
+}
+function correctionRows(key){
+ const groups=new Map(),multiplicity=new Map()
+ for(const r of (Array.isArray(last?.evaluationArchive)?last.evaluationArchive:[])){
+  if(r&&Object.hasOwn(correctionIds,r.id))multiplicity.set(r.id,(multiplicity.get(r.id)||0)+1)
+ }
  for(const r of archiveRows(key)){
-  if(!knownKey(r.key)||existingArchiveIds.has(r.id))continue
+  if(!Object.hasOwn(correctionIds,r.id)||multiplicity.get(r.id)!==1)continue
+  const [k,tag,node,rep,realOK,fakeOK,miss,errors,checkedFp]=correctionIds[r.id]
+  const c=r.full,ref=benchSnapshot[k].full.base
+  if(k!==r.key||r.node!==node||r.dataset!==correctionSets[k]||c.real!==ref.real||c.fake!==ref.fake)continue
+  const title=rep?correctionDevNames[tag]+(rep>1?' · 复测 '+rep:''):correctionTitles[tag]
+  if(r.title!==title)continue
+  if(rep&&(c.real_ok!==realOK||c.fake_ok!==fakeOK||c.miss!==miss||r.errors!==errors||c.fp!=null&&c.fp!==checkedFp))continue
+  const fp=rep?checkedFp:c.fp??(c.miss===0?c.real-c.real_ok:null)
+  if(fp!=null&&!validCounts({...c,fp},ref))continue
+  const id=k+'-'+tag
+  if(!groups.has(id))groups.set(id,[])
+  groups.get(id).push({key:k,tag,rep,id:r.id,full:{...c,fp},errors:r.errors})
+ }
+ const out=[]
+ for(const parts of groups.values()){
+  const {tag,key:k}=parts[0]
+  if(parts.length!==trialsOf(k,tag))continue
+  if(k==='dev200')parts.sort((a,b)=>a.rep-b.rep)
+  const [weight,condition]=chartNames[tag],full={}
+  for(const f of ['real','fake','real_ok','fake_ok','miss'])full[f]=parts.reduce((n,r)=>n+r.full[f],0)
+  full.fp=pooledFp(parts)
+  out.push({key:k,tag,weight,condition,full,archiveId:parts[0].id,parts,trials:parts.length,stage:2,w2:false})
+ }
+ return out
+}
+function correctionTrials(key){
+ if(key!=='dev200'&&key!=='all')return ''
+ const runs=correctionRows('dev200').sort(byMain)
+ if(!runs.length)return ''
+ const rows=runs.flatMap(r=>r.parts.map(p=>{
+  const c=p.full
+  return '<tr><th scope="row">'+esc(r.weight)+' · 第'+p.rep+'次<small>'+p.id.slice(0,6)+'</small></th><td>'+pc(metricValue(c,3))+'</td><td>'+c.real_ok+' / '+c.real+'</td><td>'+c.fake_ok+' / '+c.fake+'</td><td>'+pc(metricValue(c,0))+'</td><td>'+pc(metricValue(c,2))+'</td><td>'+c.miss+'</td></tr>'
+ })).join('')
+ return '<p><b>纠偏模型 · Dev 200 复测</b></p>'+cmpTable('纠偏模型三次复测',['模型与次数','平衡准确率','真片判对','假片判对','准确率','假片 F1','无判词'],rows)
+}
+function autoRows(key){
+ const selected=correctionRows(key),used=new Set(selected.flatMap(r=>r.parts.map(p=>p.id)))
+ const extra=w23Rows(key).concat(chartRows(key),selected),joined=new Set(extra.map(r=>r.key+r.tag))
+ for(const r of archiveRows(key)){
+  if(!knownKey(r.key)||existingArchiveIds.has(r.id)||used.has(r.id))continue
   const own=Object.hasOwn(w23Series,r.id)&&w23Series[r.id]
   if(own&&(joined.has(own[0]+own[1])||own[0]==='dev200'))continue
   if(Object.hasOwn(chartSeries,r.id)&&joined.has(chartSeries[r.id].join('')))continue
@@ -745,7 +818,9 @@ function waitingHTML(key){
  return alerts.join('')
 }
 function methods(key='all'){
- return '<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。单智能体和双智能体两组的 Dev 200 为三个固定种子的合计，其余评测集各跑一次。单智能体 Checkpoint 196 的 GB++、MintVid 和 RA-Bench 成绩取自双智能体FWFv1.0 观察者自己的判断，权重、提示词和工具相同，未作答时会重试一次。</p></details>'
+ const trials=correctionTrials(key)
+ const note=trials?'<p class="explain">纠偏模型在 Dev 200 上各评三次，图中合并同一批视频的 600 次判读。展开下方说明可查看每次成绩。</p>':''
+ return note+'<details class="cmp-extra" data-job="metric-help"><summary>指标与评测条件</summary><p>逐视频准确率为判对数除以完整清单条数。真片检出率、假片召回率分别按各自类别的全部视频计分。平衡准确率取两者的算术平均。无判词计错，计算假片 F1 时不算预测为假。假片 F1 = 2 × 判对假片数 ÷（全部假片数 + 预测为假的视频数）。判词覆盖率按有明确判词的视频占比计算。</p><p>阶段二起点复用阶段一 Checkpoint 196。'+(key==='all'||key==='val300'?'Val 300 的 free6 最多观察 6 次。四工具包括 zoom、frames、track 和 answer，另一组额外开放 compare。旧版 Step 180 最多观察 7 次。':'')+'Val 300 和 Dev 200 用于内部验证。MintVid 分组成绩单独展示。RA-Bench 使用 HumanProof 清单中的 784 条不同视频。单智能体和双智能体主图中的工具模型在 Dev 200 上合并三个固定种子的结果，第一眼纯二分类只评一次。其他评测集各评一次。单智能体 Checkpoint 196 的 GB++、MintVid 和 RA-Bench 成绩取自双智能体FWFv1.0 观察者自己的判断，权重、提示词和工具相同，未作答时会重试一次。</p><p>两套纠偏模型均使用 CK196 续训 57 条纠偏轨迹后第 1 轮的权重，并接入第一眼视觉层。单智能体按 W2 独立判读。双智能体复用 CK196 接第一眼的观察记录，隐去末轮报告与判词，由纠偏模型再查看最多 6 次后判读。存在无判词且缺少真片误报数时，假片 F1 显示为“—”。</p>'+trials+'</details>'
 }
 function valMatched(external,pair){
  if(!external?.matched||(!external.state&&!external.archived))return ''
